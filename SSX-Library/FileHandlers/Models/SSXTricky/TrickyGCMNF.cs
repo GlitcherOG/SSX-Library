@@ -925,6 +925,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
             public int BonePos;
 
             public string parentName;
+            public Matrix4x4 WorldMatrix; //Imported bind pose, from the glTF skin
         }
 
         public struct MorphHeader

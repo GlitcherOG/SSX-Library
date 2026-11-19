@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using SSXLibrary.Internal.Utilities;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
@@ -728,8 +729,59 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
             Board.modelHeaders[Selected] = TempTrickyMesh;
         }
 
+        //Bone records hold a local position and an euler rotation (applied negated, same as ssx2_io_bones_as_empties.py).
+        //The imported joints are turned into local positions under our parents with our rotations kept, parents first,
+        //so a moved parent doesnt drag its children and Blenders own bone axes dont matter
+        Dictionary<string, Vector3> NewBonePositions(TrickyGCModelCombiner trickyModelCombiner)
+        {
+            var Joints = new Dictionary<string, Vector3>();
+            for (int i = 0; i < trickyModelCombiner.bones.Count; i++)
+            {
+                if (trickyModelCombiner.bones[i].WorldMatrix.M44 != 0)
+                {
+                    Joints.TryAdd(trickyModelCombiner.bones[i].BoneName, trickyModelCombiner.bones[i].WorldMatrix.Translation);
+                }
+            }
+
+            var Positions = new Dictionary<string, Vector3>();
+            var World = new Matrix4x4?[bones.Count];
+            Matrix4x4 BoneWorld(int i)
+            {
+                if (World[i] != null)
+                {
+                    return World[i].Value;
+                }
+                var Bone = bones[i];
+                int Parent = -1;
+                if (Bone.ParentFileID != -1 && Bone.ParentBone != -1)
+                {
+                    Parent = bones.FindIndex(x => x.FileID == Bone.ParentFileID && x.BonePos == Bone.ParentBone);
+                }
+                Matrix4x4 ParentWorld = Parent == -1 ? Matrix4x4.Identity : BoneWorld(Parent);
+
+                Vector3 Position = Bone.Position;
+                if (Joints.TryGetValue(Bone.BoneName, out Vector3 Joint))
+                {
+                    Matrix4x4.Invert(ParentWorld, out Matrix4x4 ParentInverse);
+                    Position = Vector3.Transform(Joint, ParentInverse);
+                    Positions[Bone.BoneName] = Position;
+                }
+
+                var Rotation = Euler.ToQuaternion(new Vector3(-Bone.Radians.X, -Bone.Radians.Y, -Bone.Radians.Z));
+                World[i] = Matrix4x4.CreateFromQuaternion(Rotation) * Matrix4x4.CreateTranslation(Position) * ParentWorld;
+                return World[i].Value;
+            }
+
+            for (int i = 0; i < bones.Count; i++)
+            {
+                BoneWorld(i);
+            }
+            return Positions;
+        }
+
         public void StartRegenMeshCharacter(TrickyGCModelCombiner trickyModelCombiner, int MeshID)
         {
+            Dictionary<string, Vector3> NewPositions = null;
             if (trickyModelCombiner.bones == null)
             {
                 //MessageBox.Show("No Bones Detected");
@@ -864,32 +916,16 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 //Update Bones
                 if (BoneUpdate)
                 {
+                    NewPositions ??= NewBonePositions(trickyModelCombiner);
                     for (int a = 0; a < TempTrickyMesh.boneDatas.Count; a++)
                     {
                         var TempBone = TempTrickyMesh.boneDatas[a];
-                        for (int b = 0; b < trickyModelCombiner.bones.Count; b++)
+                        if (NewPositions.TryGetValue(TempBone.BoneName, out Vector3 NewPosition))
                         {
-                            var TempNewBone = trickyModelCombiner.bones[b];
-                            if (TempBone.BoneName == TempNewBone.BoneName)
-                            {
-                                TempBone.Position = TempNewBone.Position;
-                                //TempBone.Radians = TempNewBone.Radians;
-
-                                //for (int c = 0; c < bones.Count; c++)
-                                //{
-                                //    if (bones[c].BoneName == TempBone.parentName)
-                                //    {
-                                //        TempBone.ParentBone = bones[c].BonePos;
-                                //        TempBone.ParentFileID = bones[c].FileID;
-                                //    }
-                                //}
-                            }
+                            TempBone.Position = NewPosition;
+                            TempTrickyMesh.boneDatas[a] = TempBone;
                         }
-
-
-                        TempTrickyMesh.boneDatas[a] = TempBone;
                     }
-
                 }
 
                 List<int> MaterialsID = new List<int>();

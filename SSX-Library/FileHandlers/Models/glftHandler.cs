@@ -1640,6 +1640,18 @@ namespace SSXLibrary.FileHandlers
                     reassignedMesh.faces = new List<TrickyPS2MPF.Face>();
 
                     var JointBindings = SkinnedMesh.GetJointBindings();
+
+                    //Bind pose of the bones from the skin, the node transforms can be posed or use other axes
+                    for (int j = 0; j < JointBindings.Length; j++)
+                    {
+                        int BoneID = trickyModelCombiner.bones.FindIndex(x => x.BoneName == JointBindings[j].Joint.Name);
+                        if (BoneID != -1)
+                        {
+                            var TempBone = trickyModelCombiner.bones[BoneID];
+                            Matrix4x4.Invert(JointBindings[j].InverseBindMatrix, out TempBone.WorldMatrix);
+                            trickyModelCombiner.bones[BoneID] = TempBone;
+                        }
+                    }
                     var MaterialArray = GLFTMesh.Primitives.ToArray();
                     for (int a = 0; a < MaterialArray.Length; a++)
                     {
@@ -1840,6 +1852,18 @@ namespace SSXLibrary.FileHandlers
                     reassignedMesh.faces = new List<TrickyXboxMXF.Face>();
 
                     var JointBindings = SkinnedMesh.GetJointBindings();
+
+                    //Bind pose of the bones from the skin, the node transforms can be posed or use other axes
+                    for (int j = 0; j < JointBindings.Length; j++)
+                    {
+                        int BoneID = trickyModelCombiner.bones.FindIndex(x => x.BoneName == JointBindings[j].Joint.Name);
+                        if (BoneID != -1)
+                        {
+                            var TempBone = trickyModelCombiner.bones[BoneID];
+                            Matrix4x4.Invert(JointBindings[j].InverseBindMatrix, out TempBone.WorldMatrix);
+                            trickyModelCombiner.bones[BoneID] = TempBone;
+                        }
+                    }
                     var MaterialArray = GLFTMesh.Primitives.ToArray();
                     for (int a = 0; a < MaterialArray.Length; a++)
                     {
@@ -2060,6 +2084,18 @@ namespace SSXLibrary.FileHandlers
                     reassignedMesh.faces = new List<TrickyGCMNF.Face>();
 
                     var JointBindings = SkinnedMesh.GetJointBindings();
+
+                    //Bind pose of the bones from the skin, the node transforms can be posed or use other axes
+                    for (int j = 0; j < JointBindings.Length; j++)
+                    {
+                        int BoneID = trickyModelCombiner.bones.FindIndex(x => x.BoneName == JointBindings[j].Joint.Name);
+                        if (BoneID != -1)
+                        {
+                            var TempBone = trickyModelCombiner.bones[BoneID];
+                            Matrix4x4.Invert(JointBindings[j].InverseBindMatrix, out TempBone.WorldMatrix);
+                            trickyModelCombiner.bones[BoneID] = TempBone;
+                        }
+                    }
                     var MaterialArray = GLFTMesh.Primitives.ToArray();
                     for (int a = 0; a < MaterialArray.Length; a++)
                     {
