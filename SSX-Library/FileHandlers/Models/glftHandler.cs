@@ -2242,6 +2242,18 @@ namespace SSXLibrary.FileHandlers
                     reassignedMesh.faces = new List<SSX3PS2MPF.Face>();
 
                     var JointBindings = SkinnedMesh.GetJointBindings();
+
+                    //Bind pose of the bones from the skin, the node transforms can be posed
+                    for (int j = 0; j < JointBindings.Length; j++)
+                    {
+                        int BoneID = trickyModelCombiner.boneDatas.FindIndex(x => x.BoneName == JointBindings[j].Joint.Name);
+                        if (BoneID != -1)
+                        {
+                            var TempBone = trickyModelCombiner.boneDatas[BoneID];
+                            Matrix4x4.Invert(JointBindings[j].InverseBindMatrix, out TempBone.WorldMatrix);
+                            trickyModelCombiner.boneDatas[BoneID] = TempBone;
+                        }
+                    }
                     var MaterialArray = GLFTMesh.Primitives.ToArray();
                     for (int a = 0; a < MaterialArray.Length; a++)
                     {

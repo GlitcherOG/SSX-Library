@@ -325,6 +325,61 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
             }
         }
 
+        //Moves our joints to where the imported skeleton has them. Rotations stay as they are, bone records store a local
+        //position and rotation (same layout as ssx3_import_bones.py reads), so each position is redone local to its parent
+        //after the parent has moved
+        public void UpdateBonePositions(SSX3PS2ModelCombiner ssx3ModelCombiner, int MeshID)
+        {
+            //Our skeleton once, parents first with parents as indices
+            boneDatas = new List<SSX3PS2MPF.BoneData>(boneDatasOrg);
+            ReshuffleBones();
+            FixBoneParents();
+
+            var Joints = new Dictionary<string, Vector3>();
+            for (int i = 0; i < ssx3ModelCombiner.boneDatas.Count; i++)
+            {
+                Joints.TryAdd(ssx3ModelCombiner.boneDatas[i].BoneName, ssx3ModelCombiner.boneDatas[i].WorldMatrix.Translation);
+            }
+
+            var World = new Matrix4x4[boneDatas.Count];
+            for (int i = 0; i < boneDatas.Count; i++)
+            {
+                var Bone = boneDatas[i];
+                int Parent = Bone.ParentBone;
+                if (Joints.TryGetValue(Bone.BoneName, out Vector3 Joint))
+                {
+                    Vector3 Local = Joint;
+                    if (Parent != -1)
+                    {
+                        Matrix4x4.Invert(World[Parent], out Matrix4x4 ParentInverse);
+                        Local = Vector3.Transform(Joint, ParentInverse);
+                    }
+                    Bone.Position = new Vector4(Local, 1);
+                    boneDatas[i] = Bone;
+                }
+
+                World[i] = Matrix4x4.CreateFromQuaternion(Bone.Rotation) * Matrix4x4.CreateTranslation(Bone.Position.X, Bone.Position.Y, Bone.Position.Z);
+                if (Parent != -1)
+                {
+                    World[i] *= World[Parent];
+                }
+            }
+
+            //Write into this models bone list
+            var Model = modelHandlers.ModelList[MeshID];
+            for (int a = 0; a < Model.BoneList.Count; a++)
+            {
+                int BoneID = boneDatas.FindIndex(x => x.BoneName == Model.BoneList[a].BoneName);
+                if (BoneID != -1)
+                {
+                    var TempBone = Model.BoneList[a];
+                    TempBone.Position = boneDatas[BoneID].Position;
+                    Model.BoneList[a] = TempBone;
+                }
+            }
+            modelHandlers.ModelList[MeshID] = Model;
+        }
+
         public void StartRegenMesh(SSX3PS2ModelCombiner ssx3ModelCombiner, int MeshID)
         {
             //Mesh Count
@@ -355,116 +410,9 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
             {
                 Shadow = true;
             }
-            List<Vector3> BonePositions = new List<Vector3>();
             if (UpdateBones)
             {
-                //DeepCloneBones
-                boneDatas = new List<SSX3PS2MPF.BoneData>();
-                for (int i = 0; i < boneDatasOrg.Count; i++)
-                {
-                    var NewBone = new SSX3PS2MPF.BoneData();
-
-                    NewBone.BoneName = boneDatasOrg[i].BoneName;
-                    NewBone.ParentFileID = boneDatasOrg[i].ParentFileID;
-                    NewBone.ParentBone = boneDatasOrg[i].ParentBone;
-                    NewBone.Unknown1 = boneDatasOrg[i].Unknown1;
-                    NewBone.BoneID = boneDatasOrg[i].BoneID;
-
-                    NewBone.Unknown2 = boneDatasOrg[i].Unknown2;
-                    NewBone.Unknown3 = boneDatasOrg[i].Unknown3;
-                    NewBone.Unknown4 = boneDatasOrg[i].Unknown4;
-                    NewBone.Unknown5 = boneDatasOrg[i].Unknown5;
-                    NewBone.Unknown6 = boneDatasOrg[i].Unknown6;
-
-                    NewBone.Position = boneDatasOrg[i].Position;
-                    NewBone.Rotation = boneDatasOrg[i].Rotation;
-                    NewBone.Unknown = boneDatasOrg[i].Unknown;
-
-                    NewBone.FileID = boneDatasOrg[i].FileID;
-                    NewBone.BonePos = boneDatasOrg[i].BonePos;
-                    boneDatas.Add(NewBone);
-                }
-
-
-                for (int a = 0; a < modelHandlers.ModelList[MeshID].BoneList.Count; a++)
-                {
-                    var TempBone = modelHandlers.ModelList[MeshID].BoneList[a];
-                    for (int b = 0; b < ssx3ModelCombiner.boneDatas.Count; b++)
-                    {
-                        var TempNewBone = ssx3ModelCombiner.boneDatas[b];
-                        if (TempBone.BoneName == TempNewBone.BoneName)
-                        {
-                            //TempBone.Position = TempNewBone.Position;
-                            //TempBone.Rotation = TempNewBone.Rotation;
-
-                            Vector3 TempWorldPos = TempNewBone.WorldMatrix.Translation;
-                            BonePositions.Add(TempWorldPos);
-                            ////Parent Point to Original 
-                            ReshuffleBones();
-                            FixBoneParents();
-
-                            var bindings = new List<SharpGLTF.Scenes.NodeBuilder>();
-                            SharpGLTF.Scenes.NodeBuilder Binding = new SharpGLTF.Scenes.NodeBuilder();
-                            for (int i = 0; i < boneDatas.Count; i++)
-                            {
-                                if (boneDatas[i].ParentBone == -1)
-                                {
-                                    Binding = new SharpGLTF.Scenes.NodeBuilder();
-                                }
-                                else
-                                {
-                                    Binding = bindings[boneDatas[i].ParentBone];
-                                }
-                                Binding = Binding.CreateNode(boneDatas[i].BoneName);
-
-                                Binding.WithLocalRotation(boneDatas[i].Rotation);
-                                Binding.WithLocalTranslation(new Vector3(boneDatas[i].Position.X, boneDatas[i].Position.Y, boneDatas[i].Position.Z));
-
-                                Binding.LocalMatrix = Binding.LocalMatrix;
-                                bindings.Add(Binding);
-                            }
-
-
-                            Matrix4x4 matrix4X4 = new Matrix4x4();
-                            if (TempBone.ParentBone == -1)
-                            {
-                                matrix4X4 = Matrix4x4.CreateTranslation(new Vector3());
-                            }
-                            else
-                            {
-                                for (int i = 0; i < bindings.Count; i++)
-                                {
-                                    if (TempNewBone.parentName == bindings[i].Name)
-                                    {
-                                        matrix4X4 = bindings[i].WorldMatrix;
-                                    }
-                                }
-                            }
-
-                            Matrix4x4 Inverted = new Matrix4x4();
-                            Matrix4x4.Invert(matrix4X4, out Inverted);
-                            //Inverted = Matrix4x4.Transpose(Inverted);
-
-
-                            Vector3 NewPos = Vector3.Transform(TempWorldPos, Inverted);
-
-
-                            TempBone.Position = new Vector4(NewPos.X, NewPos.Y, NewPos.Z, 1);
-                            //for (int c = 0; c < bones.Count; c++)
-                            //{
-                            //    if (bones[c].BoneName == TempBone.parentName)
-                            //    {
-                            //        TempBone.ParentBone = bones[c].BonePos;
-                            //        TempBone.ParentFileID = bones[c].FileID;
-                            //    }
-                            //}
-                        }
-                    }
-
-
-                    modelHandlers.ModelList[MeshID].BoneList[a] = TempBone;
-                }
-
+                UpdateBonePositions(ssx3ModelCombiner, MeshID);
             }
 
             for (int i = 0; i < ssx3ModelCombiner.reassignedMesh.Count; i++)
