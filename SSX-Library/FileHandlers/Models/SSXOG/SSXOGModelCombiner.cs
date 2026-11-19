@@ -35,6 +35,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
         public List<SSXMPFModelHandler.MaterialData> materials;
         public List<BoneData> bones;
         public bool BodyBool;
+        public bool BoneUpdate; //Import moves our bone positions to the glTF's instead of moving the mesh back to ours
 
         public List<ReassignedMesh> reassignedMesh = new List<ReassignedMesh>();
 
@@ -303,6 +304,10 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
             StartReassignMeshCharacter(MeshID);
             int[] BoneMap = MapImportBones(ImportCombiner);
             List<int> MaterialMap = MapImportMaterials(ImportCombiner);
+            if (BoneUpdate)
+            {
+                UpdateBonesFromImport(ImportCombiner, BoneMap);
+            }
             var ImportMeshes = ImportToBindPose(ImportCombiner, BoneMap);
 
             for (int i = 0; i < ImportMeshes.Count; i++)
@@ -313,6 +318,72 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                 {
                     //MessageBox.Show("Incorrectly Named Or Unneeded mesh part detected \n" + ImportMesh.MeshName);
                 }
+            }
+
+            if (BoneUpdate)
+            {
+                WriteBonePositions(Body, MeshID);
+                WriteBonePositions(Head, MeshID);
+            }
+        }
+
+        //Moves our joints to where the imported skeleton has them. Our bind rotations stay (the file only stores positions,
+        //the rotations come from solving the mesh) so the mesh keeps the imported shape rather than being moved back to ours
+        void UpdateBonesFromImport(SSXOGModelCombiner ImportCombiner, int[] BoneMap)
+        {
+            var Joints = new Dictionary<int, Vector3>();
+            for (int i = 0; i < ImportCombiner.bones.Count; i++)
+            {
+                if (BoneMap[i] != -1)
+                {
+                    Joints.TryAdd(BoneMap[i], ImportCombiner.bones[i].WorldMatrix.Translation);
+                }
+            }
+
+            //Parents are always before their children, unmatched bones keep their offset and follow their parent
+            for (int i = 0; i < bones.Count; i++)
+            {
+                if (!Joints.TryGetValue(i, out Vector3 Joint))
+                {
+                    continue;
+                }
+                var TempBone = bones[i];
+                if (TempBone.ParentBone == -1)
+                {
+                    TempBone.Position = Joint;
+                }
+                else
+                {
+                    Matrix4x4.Invert(bones[TempBone.ParentBone].WorldMatrix, out Matrix4x4 ParentInverse);
+                    TempBone.Position = Vector3.Transform(Joint, ParentInverse);
+                }
+                bones[i] = TempBone;
+                UpdateWorldMatrices();
+            }
+        }
+
+        //Bone records of every model in this LOD get the updated positions, matched by name like the import bones
+        void WriteBonePositions(SSXMPFModelHandler modelHandler, int MeshID)
+        {
+            for (int i = 0; i < modelHandler.ModelList.Count; i++)
+            {
+                var Model = modelHandler.ModelList[i];
+                if (!InMeshLOD(Model, MeshID))
+                {
+                    continue;
+                }
+                for (int a = 0; a < Model.bone.Count; a++)
+                {
+                    int BoneID = bones.FindIndex(x => x.BoneName.ToLower() == Model.bone[a].boneName.ToLower());
+                    if (BoneID == -1)
+                    {
+                        continue;
+                    }
+                    var TempBone = Model.bone[a];
+                    TempBone.Position = bones[BoneID].Position;
+                    Model.bone[a] = TempBone;
+                }
+                modelHandler.ModelList[i] = Model;
             }
         }
 
@@ -1284,7 +1355,8 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
             GlobalSlots = Enumerable.Repeat(-1, SlotCount).ToArray();
 
             //Body Skeleton
-            var BodyModel = Body.ModelList.First(x => ModelPalette(x) == 0);
+            //This LODs own body model, the first one in the file is usually the shadow model
+            var BodyModel = Body.ModelList.FirstOrDefault(x => ModelPalette(x) == 0 && InMeshLOD(x, MeshID), Body.ModelList.First(x => ModelPalette(x) == 0));
             for (int i = 0; i < BodyModel.bone.Count; i++)
             {
                 GlobalSlots[i] = AddBone(BodyModel.bone[i].boneName, BodyModel.bone[i].BoneParentID, BodyModel.bone[i].Position);
