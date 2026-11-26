@@ -1,4 +1,4 @@
-using SSX_Library.Internal.Utilities.StreamExtensions;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -149,7 +149,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
         // reported by Check() as a mismatch against the header's own size field.
         public void Load(Stream stream, long? length = null)
         {
-            Reader.SetDefaultReadMode(SSX_Library.ByteOrder.LittleEndian);
+            Reader.SetDefaultReadMode(SSXLibrary.ByteOrder.LittleEndian);
 
             long size = length ?? (stream.Length - stream.Position);
             if (size < 20)
@@ -846,7 +846,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
             }
 
             // the trailing records
-            Reader.SetDefaultReadMode(SSX_Library.ByteOrder.LittleEndian);
+            Reader.SetDefaultReadMode(SSXLibrary.ByteOrder.LittleEndian);
             using var ds = new MemoryStream(d, false);
             uint U32At(int offset) { ds.Position = offset; return ds.ReadUInt32(); }
             int I32At(int offset) { ds.Position = offset; return ds.ReadInt32(); }

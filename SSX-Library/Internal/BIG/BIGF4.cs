@@ -112,9 +112,12 @@ internal static class BIGF4
             byte[] data = bigStream.ReadBytes((int)memberFileHeader.Size);
 
             // Check if compressed. If so then decompress
-            if (data[1] == 0xFB && data[0] == 0x10) // Refpack flags
+            if (data.Length>=2)
             {
-                data = Refpack.Decompress(data); 
+                if (data[1] == 0xFB && data[0] == 0x10) // Refpack flags
+                {
+                    data = Refpack.Decompress(data);
+                }
             }
 
             // Create file
