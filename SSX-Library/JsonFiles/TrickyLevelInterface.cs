@@ -1552,6 +1552,24 @@ namespace SSXLibrary
                     patch.U11 = 337;
                     patch.U13 = 156;
 
+                    //Patch Point Data, the 16 raw control points each with a UV blended across the patch UV corners
+                    Vector2 UV0 = new Vector2(ImportPatch.UVPoints[0, 0], ImportPatch.UVPoints[0, 1]);
+                    Vector2 UV1 = new Vector2(ImportPatch.UVPoints[1, 0], ImportPatch.UVPoints[1, 1]);
+                    Vector2 UV2 = new Vector2(ImportPatch.UVPoints[2, 0], ImportPatch.UVPoints[2, 1]);
+                    Vector2 UV3 = new Vector2(ImportPatch.UVPoints[3, 0], ImportPatch.UVPoints[3, 1]);
+                    for (int a = 0; a < 16; a++)
+                    {
+                        float Row = (a / 4) / 3f;
+                        float Column = (a % 4) / 3f;
+                        var PointData = new PatchPointData();
+                        PointData.Vector3 = bezierUtil.RawPoints[a];
+                        PointData.UV = Vector2.Lerp(Vector2.Lerp(UV2, UV0, Column), Vector2.Lerp(UV3, UV1, Column), Row);
+                        pbdHandler.patchPointDatas.Add(PointData);
+                    }
+
+                    //Normal and Tangent indexes into the generated normal table
+                    pbdHandler.GeneratePatchNormalIndices(ref patch, bezierUtil.RawPoints, new[] { UV0, UV1, UV2, UV3 });
+
                     //Using NURBS Script
                     //Generate Patch Point Index Table
                     //Generate Normal and Tangent Indexes from new table
@@ -2365,7 +2383,14 @@ namespace SSXLibrary
             {
                 //ErrorManager.ErrorMessage = "Error with Importing Meshes";
                 Console.WriteLine("Importing Meshes");
-                pbdHandler.ImportMeshes(LoadPath + "\\Meshes");
+                if (consoleVersion == ConsoleVersion.Xbox)
+                {
+                    pbdHandler.ImportMeshesXbox(LoadPath + "\\Meshes");
+                }
+                else
+                {
+                    pbdHandler.ImportMeshes(LoadPath + "\\Meshes");
+                }
                 //ErrorManager.ErrorMessage = "Error Generating PDB BBoxes";
                 Console.WriteLine("Generating BD BBoxes");
                 pbdHandler.RegenerateLowestAndHighest();
@@ -2659,8 +2684,8 @@ namespace SSXLibrary
                     TextureHandler.AddImage(OldShapeHandler.MatrixType.BGRA, i.ToString().PadLeft(4, '0'), LoadPath + "/Bump/" + BumpImageFiles[i]);
                 }
                 //ErrorManager.ErrorMessage = "Error with Saving SSH Texture File";
-                Console.WriteLine("Saving Texture File (May take some time if textures havent been processed before hand)");
-                TextureHandler.SaveShape(ExportPath + ".xsh");
+                Console.WriteLine("Saving Bump Texture File");
+                TextureHandler.SaveShape(ExportPath + "_B.xsh");
             }
 
             if (SSFGenerate)
@@ -2989,7 +3014,14 @@ namespace SSXLibrary
                 if (SkyPBDGenerate)
                 {
                     Console.WriteLine("Importing Skybox Models");
-                    skyboxpbdHander.ImportMeshes(LoadPath + "/Skybox/Meshes");
+                    if (consoleVersion == ConsoleVersion.Xbox)
+                    {
+                        skyboxpbdHander.ImportMeshesXbox(LoadPath + "/Skybox/Meshes");
+                    }
+                    else
+                    {
+                        skyboxpbdHander.ImportMeshes(LoadPath + "/Skybox/Meshes");
+                    }
                     Console.WriteLine("Saving Skybox PDB");
                     skyboxpbdHander.Save(ExportPath + "_sky", consoleVersion);
                 }

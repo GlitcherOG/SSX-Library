@@ -3814,20 +3814,16 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     var TempModelObjects = TempPrefab.ModelObjects[a];
                     if (TempModelObjects.objectData.MeshOffsets != null)
                     {
-                        TempModelObjects.objectData.HighestXYZ = TempModelObjects.objectData.MeshOffsets[0].PS2Mesh.meshChunk[0].vertices[0];
-                        TempModelObjects.objectData.LowestXYZ = TempModelObjects.objectData.MeshOffsets[0].PS2Mesh.meshChunk[0].vertices[0];
+                        bool Set = false;
                         for (int b = 0; b < TempModelObjects.objectData.MeshOffsets.Count; b++)
                         {
-                            for (int c = 0; c < TempModelObjects.objectData.MeshOffsets[b].PS2Mesh.meshChunk.Count; c++)
+                            foreach (var Vertice in MeshVertices(TempModelObjects.objectData.MeshOffsets[b]))
                             {
-                                for (int d = 0; d < TempModelObjects.objectData.MeshOffsets[b].PS2Mesh.meshChunk[c].vertices.Count; d++)
-                                {
-                                    TempModelObjects.objectData.LowestXYZ = Vector3.Min(TempModelObjects.objectData.LowestXYZ, TempModelObjects.objectData.MeshOffsets[b].PS2Mesh.meshChunk[c].vertices[d]);
-                                    TempModelObjects.objectData.HighestXYZ = Vector3.Max(TempModelObjects.objectData.HighestXYZ, TempModelObjects.objectData.MeshOffsets[b].PS2Mesh.meshChunk[c].vertices[d]);
-                                }
+                                TempModelObjects.objectData.LowestXYZ = Set ? Vector3.Min(TempModelObjects.objectData.LowestXYZ, Vertice) : Vertice;
+                                TempModelObjects.objectData.HighestXYZ = Set ? Vector3.Max(TempModelObjects.objectData.HighestXYZ, Vertice) : Vertice;
+                                Set = true;
                             }
                         }
-
                     }
                     TempPrefab.ModelObjects[a] = TempModelObjects;
                 }
@@ -3842,46 +3838,28 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 var TempPrefabData = modelData[TempInstance.ModelID];
                 Vector3 LowestXYZ = new Vector3(0, 0, 0);
                 Vector3 HighestXYZ = new Vector3(0, 0, 0);
+                bool Set = false;
                 for (int a = 0; a < TempPrefabData.ModelObjects.Count; a++)
                 {
-                    if (TempPrefabData.ModelObjects[a].objectData.MeshOffsets != null)
+                    if (TempPrefabData.ModelObjects[a].objectData.MeshOffsets == null)
                     {
-                        var Vertice = TempPrefabData.ModelObjects[a].objectData.MeshOffsets[0].PS2Mesh.meshChunk[0].vertices[0];
-
-                        if (TempPrefabData.ModelObjects[a].IncludeMatrix)
-                        {
-                            Vertice = Vector3.Transform(Vertice, TempPrefabData.ModelObjects[a].matrix4X4);
-                        }
-
-                        Vertice = Vector3.Transform(TempPrefabData.ModelObjects[a].objectData.MeshOffsets[0].PS2Mesh.meshChunk[0].vertices[0], TempInstance.matrix4X4);
-
-                        LowestXYZ = Vertice;
-                        HighestXYZ = Vertice;
+                        continue;
                     }
-                }
-                for (int a = 0; a < TempPrefabData.ModelObjects.Count; a++)
-                {
-                    if (TempPrefabData.ModelObjects[a].objectData.MeshOffsets != null)
+                    for (int b = 0; b < TempPrefabData.ModelObjects[a].objectData.MeshOffsets.Count; b++)
                     {
-                        for (int b = 0; b < TempPrefabData.ModelObjects[a].objectData.MeshOffsets.Count; b++)
+                        foreach (var MeshVertice in MeshVertices(TempPrefabData.ModelObjects[a].objectData.MeshOffsets[b]))
                         {
-                            for (int c = 0; c < TempPrefabData.ModelObjects[a].objectData.MeshOffsets[b].PS2Mesh.meshChunk.Count; c++)
+                            var Vertice = MeshVertice;
+                            if (TempPrefabData.ModelObjects[a].IncludeMatrix)
                             {
-                                for (int d = 0; d < TempPrefabData.ModelObjects[a].objectData.MeshOffsets[b].PS2Mesh.meshChunk[c].vertices.Count; d++)
-                                {
-                                    var Vertice = TempPrefabData.ModelObjects[a].objectData.MeshOffsets[b].PS2Mesh.meshChunk[c].vertices[d];
-
-                                    if (TempPrefabData.ModelObjects[a].IncludeMatrix)
-                                    {
-                                        Vertice = Vector3.Transform(Vertice, TempPrefabData.ModelObjects[a].matrix4X4);
-                                    }
-
-                                    Vertice = Vector3.Transform(Vertice, TempInstance.matrix4X4);
-
-                                    LowestXYZ = Vector3.Min(LowestXYZ, Vertice);
-                                    HighestXYZ = Vector3.Max(HighestXYZ, Vertice);
-                                }
+                                Vertice = Vector3.Transform(Vertice, TempPrefabData.ModelObjects[a].matrix4X4);
                             }
+
+                            Vertice = Vector3.Transform(Vertice, TempInstance.matrix4X4);
+
+                            LowestXYZ = Set ? Vector3.Min(LowestXYZ, Vertice) : Vertice;
+                            HighestXYZ = Set ? Vector3.Max(HighestXYZ, Vertice) : Vertice;
+                            Set = true;
                         }
                     }
                 }
@@ -3890,6 +3868,113 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 TempInstance.LowestXYZ = LowestXYZ;
 
                 Instances[i] = TempInstance;
+            }
+        }
+
+        //Vertex positions of a mesh, from the PS2 chunks or the Xbox shared vertex buffer
+        IEnumerable<Vector3> MeshVertices(MeshOffsets Mesh)
+        {
+            if (Mesh.PS2Mesh.meshChunk != null)
+            {
+                foreach (var Chunk in Mesh.PS2Mesh.meshChunk)
+                {
+                    foreach (var Vertice in Chunk.vertices)
+                    {
+                        yield return Vertice;
+                    }
+                }
+            }
+            else if (Mesh.Indices != null && vertexData.pointDatas != null)
+            {
+                foreach (int Index in Mesh.Indices)
+                {
+                    yield return vertexData.pointDatas[Index].vector3s;
+                }
+            }
+        }
+
+        //Xbox models all share one vertex buffer (position, normal, uv), each mesh is triangle strips of indices into it
+        //Header counts match the original files: TotalMeshCount = meshes, TriStripCount = strips, Unknown4 = indices,
+        //VertexCount = unique positions, FaceCount = triangles. Scale is the largest distance from 0 on each axis
+        //Strips come from objTriXBDHandler.GenerateTristripData
+        public void ImportMeshesXbox(string FolderPath)
+        {
+            vertexData = new VertexData();
+            vertexData.pointDatas = new List<PointData>();
+
+            for (int ia = 0; ia < modelData.Count; ia++)
+            {
+                Console.WriteLine("Model: " + (ia + 1) + "/" + modelData.Count);
+                var TempPrefab = modelData[ia];
+                int MeshCount = 0;
+                int StripCount = 0;
+                int IndexCount = 0;
+                var UniquePositions = new HashSet<Vector3>();
+                Vector3 Extent = Vector3.Zero;
+
+                for (int az = 0; az < TempPrefab.ModelObjects.Count; az++)
+                {
+                    var TempObject = TempPrefab.ModelObjects[az];
+                    if (TempObject.objectData.MeshOffsets == null)
+                    {
+                        continue;
+                    }
+
+                    int FaceCount = 0;
+                    for (int bz = 0; bz < TempObject.objectData.MeshOffsets.Count; bz++)
+                    {
+                        var TempMeshOffset = TempObject.objectData.MeshOffsets[bz];
+                        TempMeshOffset.Strips = new List<int>();
+                        TempMeshOffset.Indices = new List<int>();
+
+                        if (File.Exists(FolderPath + "\\" + TempMeshOffset.MeshPath))
+                        {
+                            ModelObject modelObject = objTriPBDHandler.LoadFile(FolderPath + "\\" + TempMeshOffset.MeshPath);
+
+                            var MeshData = objTriXBDHandler.GenerateTristripData(modelObject.Meshs[0]);
+                            var Vertices = MeshData.Vertices;
+                            int Base = vertexData.pointDatas.Count;
+                            vertexData.pointDatas.AddRange(Vertices);
+                            TempMeshOffset.Strips.AddRange(MeshData.Strips);
+                            foreach (int Index in MeshData.Indices)
+                            {
+                                TempMeshOffset.Indices.Add(Base + Index);
+                            }
+                            FaceCount += MeshData.FaceCount;
+
+                            foreach (var Vertex in Vertices)
+                            {
+                                UniquePositions.Add(Vertex.vector3s);
+                                Extent = Vector3.Max(Extent, Vector3.Abs(Vertex.vector3s));
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Missing mesh " + TempMeshOffset.MeshPath);
+                        }
+
+                        TempMeshOffset.StripCount = TempMeshOffset.Strips.Count;
+                        TempMeshOffset.IndexCount = TempMeshOffset.Indices.Count;
+                        MeshCount++;
+                        StripCount += TempMeshOffset.Strips.Count;
+                        IndexCount += TempMeshOffset.Indices.Count;
+                        TempObject.objectData.MeshOffsets[bz] = TempMeshOffset;
+                    }
+                    TempObject.objectData.FaceCount = FaceCount;
+                    TempPrefab.ModelObjects[az] = TempObject;
+                }
+
+                TempPrefab.TotalMeshCount = MeshCount;
+                TempPrefab.TriStripCount = StripCount;
+                TempPrefab.Unknown4 = IndexCount;
+                TempPrefab.VertexCount = UniquePositions.Count;
+                TempPrefab.Scale = Extent;
+                modelData[ia] = TempPrefab;
+            }
+            vertexData.VertexCount = vertexData.pointDatas.Count;
+            if (vertexData.VertexCount > ushort.MaxValue + 1)
+            {
+                Console.WriteLine("Warning: " + vertexData.VertexCount + " Xbox vertices, indices only go up to 65535");
             }
         }
 
@@ -3941,6 +4026,124 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             }
 
             normals = points.Select(p => new Vector3((float)p.X, (float)p.Y, (float)p.Z)).ToList();
+        }
+
+        //Xbox patch NormalIndex/TangentIndex, the surface normal and tangent on an 8x8 grid as the nearest normal table entry
+        //RawPoints are the patch control points, index = row * 4 + column. UVPoints are the patch UV corners in file order
+        //Grid index = i * 8 + j, i steps along a row (columns) and j across rows, both 0, 1/7 ... 1
+        //Normal = cross(dP/d rows, dP/d columns). Tangent = the direction the texture U goes across the surface (the bump maps tangent)
+        //Each point is taken a hair inside the patch so collapsed edges (a row of points on one spot) get their limit instead of nothing
+        //Checked against Gari: median 2 degrees off the original (the table spacing), the edges still differ on some patches
+        public void GeneratePatchNormalIndices(ref Patch patch, Vector3[] RawPoints, Vector2[] UVPoints)
+        {
+            const float Inset = 1e-4f;
+            patch.NormalIndex = new ushort[64];
+            patch.TangentIndex = new ushort[64];
+            Span<float> Bu = stackalloc float[4];
+            Span<float> Bv = stackalloc float[4];
+            Span<float> Du = stackalloc float[4];
+            Span<float> Dv = stackalloc float[4];
+            for (int i = 0; i < 8; i++)
+            {
+                float u = Math.Clamp(i / 7f, Inset, 1 - Inset);
+                for (int j = 0; j < 8; j++)
+                {
+                    float v = Math.Clamp(j / 7f, Inset, 1 - Inset);
+                    Bernstein(u, Bu, Du);
+                    Bernstein(v, Bv, Dv);
+
+                    Vector3 DPdColumns = Vector3.Zero;
+                    Vector3 DPdRows = Vector3.Zero;
+                    for (int r = 0; r < 4; r++)
+                    {
+                        for (int c = 0; c < 4; c++)
+                        {
+                            DPdColumns += RawPoints[r * 4 + c] * (Bv[r] * Du[c]);
+                            DPdRows += RawPoints[r * 4 + c] * (Dv[r] * Bu[c]);
+                        }
+                    }
+
+                    //UV across the patch is UV0 at (0,0), UV2 at (1,0) along the columns, UV1 at (0,1) along the rows
+                    Vector2 DUVdColumns = Vector2.Lerp(UVPoints[2] - UVPoints[0], UVPoints[3] - UVPoints[1], v);
+                    Vector2 DUVdRows = Vector2.Lerp(UVPoints[1], UVPoints[3], u) - Vector2.Lerp(UVPoints[0], UVPoints[2], u);
+                    float Determinant = DUVdColumns.X * DUVdRows.Y - DUVdRows.X * DUVdColumns.Y;
+                    Vector3 Tangent = Determinant != 0 ? (DPdColumns * DUVdRows.Y - DPdRows * DUVdColumns.Y) / Determinant : DPdRows;
+
+                    patch.NormalIndex[i * 8 + j] = NearestNormal(Vector3.Cross(DPdRows, DPdColumns));
+                    patch.TangentIndex[i * 8 + j] = NearestNormal(Tangent);
+                }
+            }
+        }
+
+        static void Bernstein(float t, Span<float> B, Span<float> D)
+        {
+            float s = 1 - t;
+            B[0] = s * s * s;
+            B[1] = 3 * t * s * s;
+            B[2] = 3 * t * t * s;
+            B[3] = t * t * t;
+            D[0] = -3 * s * s;
+            D[1] = 3 * s * s - 6 * t * s;
+            D[2] = 6 * t * s - 3 * t * t;
+            D[3] = 3 * t * t;
+        }
+
+        //Table entries bucketed by position on a 16 cell grid, the table spacing is far under a cell
+        //so the nearest entry is always in the 27 cells around a direction
+        Dictionary<(int, int, int), List<int>> NormalBuckets;
+        int NormalBucketsCount = -1;
+        static (int, int, int) NormalCell(Vector3 v) => ((int)MathF.Floor((v.X + 1) * 8), (int)MathF.Floor((v.Y + 1) * 8), (int)MathF.Floor((v.Z + 1) * 8));
+
+        //Table entry closest in direction, a flat patch edge with no length gives entry 0
+        ushort NearestNormal(Vector3 Direction)
+        {
+            if (Direction.LengthSquared() == 0)
+            {
+                return 0;
+            }
+            Direction = Vector3.Normalize(Direction);
+
+            if (NormalBuckets == null || NormalBucketsCount != normals.Count)
+            {
+                NormalBuckets = new Dictionary<(int, int, int), List<int>>();
+                for (int i = 0; i < normals.Count; i++)
+                {
+                    var Cell = NormalCell(normals[i]);
+                    if (!NormalBuckets.TryGetValue(Cell, out var List))
+                    {
+                        NormalBuckets[Cell] = List = new List<int>();
+                    }
+                    List.Add(i);
+                }
+                NormalBucketsCount = normals.Count;
+            }
+
+            int Best = 0;
+            float BestDot = float.MinValue;
+            var (cx, cy, cz) = NormalCell(Direction);
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                for (int y = cy - 1; y <= cy + 1; y++)
+                {
+                    for (int z = cz - 1; z <= cz + 1; z++)
+                    {
+                        if (!NormalBuckets.TryGetValue((x, y, z), out var List))
+                        {
+                            continue;
+                        }
+                        foreach (int i in List)
+                        {
+                            float Dot = Vector3.Dot(normals[i], Direction);
+                            if (Dot > BestDot)
+                            {
+                                BestDot = Dot;
+                                Best = i;
+                            }
+                        }
+                    }
+                }
+            }
+            return (ushort)Best;
         }
     }
 

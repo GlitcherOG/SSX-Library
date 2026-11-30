@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Text;
 
@@ -15,29 +16,135 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky.Xbox
             int StripStart = 0;
             for (int i = 0; i < Strips.Count; i++)
             {
-                //Strips are stitched with repeated indices that don't keep the winding, so the rotation restarts after each join
-                int RotationStart = 2;
-                bool Joined = true;
-                for (int b = 2; b < Strips[i]; b++)
+                foreach (var (Index, Rotation) in StripTriangles(Indexs, StripStart, Strips[i]))
                 {
-                    int Index = StripStart + b;
-                    if (IsDegenerate(Indexs[Index - 2], Indexs[Index - 1], Indexs[Index]))
-                    {
-                        Joined = true;
-                        continue;
-                    }
-
-                    if (Joined)
-                    {
-                        RotationStart = b;
-                        Joined = false;
-                    }
-
-                    newMesh.meshFaces.Add(CreateFaces(Index, Indexs, vertexData, (b - RotationStart) % 2));
+                    newMesh.meshFaces.Add(CreateFaces(Index, Indexs, vertexData, Rotation));
                 }
                 StripStart += Strips[i];
             }
             return newMesh;
+        }
+
+        //Triangles of one strip as (position of its last index, rotation), the rule every Xbox strip is read with
+        //Strips are stitched with repeated indices that don't keep the winding, so the rotation restarts after each join
+        public static IEnumerable<(int Index, int Rotation)> StripTriangles(List<int> Indexs, int StripStart, int StripLength)
+        {
+            int RotationStart = 2;
+            bool Joined = true;
+            for (int b = 2; b < StripLength; b++)
+            {
+                int Index = StripStart + b;
+                if (IsDegenerate(Indexs[Index - 2], Indexs[Index - 1], Indexs[Index]))
+                {
+                    Joined = true;
+                    continue;
+                }
+
+                if (Joined)
+                {
+                    RotationStart = b;
+                    Joined = false;
+                }
+
+                yield return (Index, (b - RotationStart) % 2);
+            }
+        }
+
+        //Same triangle whichever corner it starts on, winding kept
+        public static (int, int, int) TriangleKey(int a, int b, int c)
+        {
+            if (a <= b && a <= c) return (a, b, c);
+            if (b <= a && b <= c) return (b, c, a);
+            return (c, a, b);
+        }
+
+        //OBJ faces (from objTriPBDHandler.LoadFile) into Xbox mesh data, the Xbox side of objTriPBDHandler.GenerateTristripDataOneNew
+        //Corners with the same position, normal and uv share a vertex. Indices are local to Vertices, add the vertex buffer offset when placing them
+        //NvTriStrip can flip a strip's winding or drop faces, so every strip is read back with StripTriangles and only kept if every
+        //triangle matches the input, anything not covered goes in as its own 3 index strip. Strips aren't stitched so a join never decides winding
+        public static XboxMeshData GenerateTristripData(SSXLibrary.FileHandlers.LevelFiles.Tricky.PS2.Mesh mesh)
+        {
+            var Data = new XboxMeshData();
+            Data.Vertices = new List<PointData>();
+            Data.Strips = new List<int>();
+            Data.Indices = new List<int>();
+
+            var VertexLookup = new Dictionary<(Vector3, Vector3, Vector2), int>();
+            int AddVertex(Vector3 Position, Vector3 Normal, Vector2 UV)
+            {
+                var Key = (Position, Normal, UV);
+                if (!VertexLookup.TryGetValue(Key, out int Index))
+                {
+                    Index = Data.Vertices.Count;
+                    Data.Vertices.Add(new PointData { vector3s = Position, normals = Normal, uvs = UV });
+                    VertexLookup.Add(Key, Index);
+                }
+                return Index;
+            }
+
+            var IndiceFaces = new List<SSXLibrary.FileHandlers.Models.TristripGenerator.IndiceFace>();
+            foreach (var Face in mesh.meshFaces)
+            {
+                var TempFace = new SSXLibrary.FileHandlers.Models.TristripGenerator.IndiceFace();
+                TempFace.Id1 = AddVertex(Face.V1, Face.Normal1, Face.UV1);
+                TempFace.Id2 = AddVertex(Face.V2, Face.Normal2, Face.UV2);
+                TempFace.Id3 = AddVertex(Face.V3, Face.Normal3, Face.UV3);
+                //Two corners on one vertex draws nothing
+                if (IsDegenerate(TempFace.Id1, TempFace.Id2, TempFace.Id3))
+                {
+                    continue;
+                }
+                IndiceFaces.Add(TempFace);
+            }
+            Data.FaceCount = IndiceFaces.Count;
+            if (IndiceFaces.Count == 0)
+            {
+                return Data;
+            }
+
+            var Remaining = new HashSet<(int, int, int)>();
+            foreach (var Face in IndiceFaces)
+            {
+                Remaining.Add(TriangleKey(Face.Id1, Face.Id2, Face.Id3));
+            }
+            var Wanted = new HashSet<(int, int, int)>(Remaining);
+
+            var TriStrips = SSXLibrary.FileHandlers.Models.TristripGenerator.GenerateTristripNivda(IndiceFaces, 16, false)
+                ?? new List<SSXLibrary.FileHandlers.Models.TristripGenerator.IndiceTristrip>();
+            foreach (var Strip in TriStrips)
+            {
+                var Decoded = new List<(int, int, int)>();
+                foreach (var (Index, Rotation) in StripTriangles(Strip.Indices, 0, Strip.Indices.Count))
+                {
+                    int a = Strip.Indices[Index - 2], b = Strip.Indices[Index - 1], c = Strip.Indices[Index];
+                    Decoded.Add(Rotation == 0 ? TriangleKey(a, b, c) : TriangleKey(c, b, a));
+                }
+                if (Decoded.Count != 0 && Decoded.All(x => Wanted.Contains(x)))
+                {
+                    Data.Strips.Add(Strip.Indices.Count);
+                    Data.Indices.AddRange(Strip.Indices);
+                    foreach (var Triangle in Decoded)
+                    {
+                        Remaining.Remove(Triangle);
+                    }
+                }
+            }
+            foreach (var Triangle in Remaining)
+            {
+                Data.Strips.Add(3);
+                Data.Indices.Add(Triangle.Item1);
+                Data.Indices.Add(Triangle.Item2);
+                Data.Indices.Add(Triangle.Item3);
+            }
+            return Data;
+        }
+
+        public struct XboxMeshData
+        {
+            public List<PointData> Vertices;
+            public List<int> Strips;
+            public List<int> Indices; //Local to Vertices
+            public int FaceCount;
         }
 
         public static bool IsDegenerate(int Index1, int Index2, int Index3)
