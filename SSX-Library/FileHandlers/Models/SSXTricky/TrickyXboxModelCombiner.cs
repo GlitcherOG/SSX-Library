@@ -714,111 +714,6 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
             }
             TempTrickyMesh.morphHeader = NewMorphHeader;
 
-            //Generate Shadow and Edge Lists
-            List<TrickyXboxMXF.ShadowData> NewShadowData = new List<TrickyXboxMXF.ShadowData>();
-            List<TrickyXboxMXF.EdgeData> NewEdgeData = new List<TrickyXboxMXF.EdgeData>();
-
-            if (ShadowAdd)
-            {
-                for (int i = 0; i < indiceFaces.Count; i++)
-                {
-                    TrickyXboxMXF.ShadowData NewShadow = new TrickyXboxMXF.ShadowData();
-                    NewShadow.VIndex1 = indiceFaces[i].Id1;
-                    NewShadow.VIndex2 = indiceFaces[i].Id2;
-                    NewShadow.VIndex3 = indiceFaces[i].Id3;
-                    NewShadow.VIndex4 = indiceFaces[i].Id1;
-
-                    bool TestEdgeOne = false;
-                    bool TestEdgeTwo = false;
-                    bool TestEdgeThree = false;
-
-                    for (int a = 0; a < NewEdgeData.Count; a++)
-                    {
-                        if (NewEdgeData[a].VerticeIndex1 == NewShadow.VIndex1 && NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex2)
-                        {
-                            TestEdgeOne = true;
-                            NewShadow.EdgeIndex1 = a;
-                            NewShadow.ReadModeEdge1 = 0;
-                        }
-
-                        if (NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex1 && NewEdgeData[a].VerticeIndex3 == NewShadow.VIndex2)
-                        {
-                            TestEdgeOne = true;
-                            NewShadow.EdgeIndex1 = a;
-                            NewShadow.ReadModeEdge1 = 1;
-                        }
-                    }
-
-                    if (!TestEdgeOne)
-                    {
-                        TrickyXboxMXF.EdgeData NewEdge = new TrickyXboxMXF.EdgeData();
-                        NewEdge.VerticeIndex1 = NewShadow.VIndex1;
-                        NewEdge.VerticeIndex2 = NewShadow.VIndex2;
-                        NewEdge.VerticeIndex3 = NewShadow.VIndex1;
-                        NewEdgeData.Add(NewEdge);
-
-                        NewShadow.EdgeIndex1 = NewEdgeData.Count - 1;
-                    }
-
-                    for (int a = 0; a < NewEdgeData.Count; a++)
-                    {
-                        if (NewEdgeData[a].VerticeIndex1 == NewShadow.VIndex2 && NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex3)
-                        {
-                            TestEdgeTwo = true;
-                            NewShadow.EdgeIndex1 = a;
-                            NewShadow.ReadModeEdge1 = 0;
-                        }
-
-                        if (NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex2 && NewEdgeData[a].VerticeIndex3 == NewShadow.VIndex3)
-                        {
-                            TestEdgeTwo = true;
-                            NewShadow.EdgeIndex1 = a;
-                            NewShadow.ReadModeEdge1 = 1;
-                        }
-                    }
-
-                    if (!TestEdgeTwo)
-                    {
-                        TrickyXboxMXF.EdgeData NewEdge = new TrickyXboxMXF.EdgeData();
-                        NewEdge.VerticeIndex1 = NewShadow.VIndex2;
-                        NewEdge.VerticeIndex2 = NewShadow.VIndex3;
-                        NewEdge.VerticeIndex3 = NewShadow.VIndex2;
-                        NewEdgeData.Add(NewEdge);
-
-                        NewShadow.EdgeIndex2 = NewEdgeData.Count - 1;
-                    }
-
-                    for (int a = 0; a < NewEdgeData.Count; a++)
-                    {
-                        if (NewEdgeData[a].VerticeIndex1 == NewShadow.VIndex3 && NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex4)
-                        {
-                            TestEdgeThree = true;
-                            NewShadow.EdgeIndex1 = a;
-                            NewShadow.ReadModeEdge1 = 0;
-                        }
-
-                        if (NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex3 && NewEdgeData[a].VerticeIndex3 == NewShadow.VIndex4)
-                        {
-                            TestEdgeThree = true;
-                            NewShadow.EdgeIndex1 = a;
-                            NewShadow.ReadModeEdge1 = 1;
-                        }
-                    }
-
-                    if (!TestEdgeThree)
-                    {
-                        TrickyXboxMXF.EdgeData NewEdge = new TrickyXboxMXF.EdgeData();
-                        NewEdge.VerticeIndex1 = NewShadow.VIndex3;
-                        NewEdge.VerticeIndex2 = NewShadow.VIndex4;
-                        NewEdge.VerticeIndex3 = NewShadow.VIndex3;
-                        NewEdgeData.Add(NewEdge);
-
-                        NewShadow.EdgeIndex3 = NewEdgeData.Count - 1;
-                    }
-
-                    NewShadowData.Add(NewShadow);
-                }
-            }
             indiceFaces = TristripGenerator.NeighbourPriority(indiceFaces);
 
             //Send to Tristrip Generator
@@ -871,10 +766,70 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
             TempTrickyMesh.vertexDatas = VectorPoint;
             TempTrickyMesh.unknownVertexData = VectorPoint;
             TempTrickyMesh.tristripHeaders = NewTristripsHeaders;
-            TempTrickyMesh.shadowDatas = NewShadowData;
-            TempTrickyMesh.edgeDatas = NewEdgeData;
+            GenerateShadowData(NewTristripsHeaders, out TempTrickyMesh.shadowDatas, out TempTrickyMesh.edgeDatas);
 
             Board.modelHeaders[Selected] = TempTrickyMesh;
+        }
+
+        //Shadow volume data, built the same way as the original files:
+        //One shadow entry per triangle the strips draw (same winding), VIndex4 repeats VIndex1
+        //Edges are stored once per vertex pair as (A, B, A) in the direction first seen, a triangle that walks the edge the other way uses ReadMode 1
+        //Indices are the mesh vertex indices, seams arent welded
+        void GenerateShadowData(List<TrickyXboxMXF.TristripHeader> Tristrips, out List<TrickyXboxMXF.ShadowData> ShadowDatas, out List<TrickyXboxMXF.EdgeData> EdgeDatas)
+        {
+            ShadowDatas = new List<TrickyXboxMXF.ShadowData>();
+            EdgeDatas = new List<TrickyXboxMXF.EdgeData>();
+            if (!ShadowAdd)
+            {
+                return;
+            }
+
+            var EdgeLookup = new Dictionary<(int, int), int>();
+            var EdgeList = EdgeDatas;
+            (int, int) GetEdge(int A, int B)
+            {
+                if (EdgeLookup.TryGetValue((A, B), out int Index))
+                {
+                    return (Index, 0);
+                }
+                if (EdgeLookup.TryGetValue((B, A), out Index))
+                {
+                    return (Index, 1);
+                }
+                Index = EdgeList.Count;
+                EdgeList.Add(new TrickyXboxMXF.EdgeData { VerticeIndex1 = A, VerticeIndex2 = B, VerticeIndex3 = A });
+                EdgeLookup.Add((A, B), Index);
+                return (Index, 0);
+            }
+
+            for (int i = 0; i < Tristrips.Count; i++)
+            {
+                var Indices = Tristrips[i].IndexList;
+                for (int a = 2; a < Indices.Count; a++)
+                {
+                    int V1 = Indices[a - 2];
+                    int V2 = Indices[a - 1];
+                    int V3 = Indices[a];
+                    if (V1 == V2 || V2 == V3 || V1 == V3)
+                    {
+                        continue;
+                    }
+                    if (a % 2 == 1)
+                    {
+                        (V1, V2) = (V2, V1);
+                    }
+
+                    var NewShadow = new TrickyXboxMXF.ShadowData();
+                    NewShadow.VIndex1 = V1;
+                    NewShadow.VIndex2 = V2;
+                    NewShadow.VIndex3 = V3;
+                    NewShadow.VIndex4 = V1;
+                    (NewShadow.EdgeIndex1, NewShadow.ReadModeEdge1) = GetEdge(V1, V2);
+                    (NewShadow.EdgeIndex2, NewShadow.ReadModeEdge2) = GetEdge(V2, V3);
+                    (NewShadow.EdgeIndex3, NewShadow.ReadModeEdge3) = GetEdge(V3, V1);
+                    ShadowDatas.Add(NewShadow);
+                }
+            }
         }
 
         //Bone records hold a local position and an euler rotation (applied negated, same as ssx2_io_bones_as_empties.py).
@@ -1436,112 +1391,6 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 }
                 TempTrickyMesh.morphHeader = NewMorphHeader;
 
-                //Generate Shadow and Edge Lists
-                List<TrickyXboxMXF.ShadowData> NewShadowData = new List<TrickyXboxMXF.ShadowData>();
-                List<TrickyXboxMXF.EdgeData> NewEdgeData = new List<TrickyXboxMXF.EdgeData>();
-
-                if (ShadowAdd)
-                {
-                    for (int b = 0; b < indiceFaces.Count; b++)
-                    {
-                        TrickyXboxMXF.ShadowData NewShadow = new TrickyXboxMXF.ShadowData();
-                        NewShadow.VIndex1 = indiceFaces[b].Id1;
-                        NewShadow.VIndex2 = indiceFaces[b].Id2;
-                        NewShadow.VIndex3 = indiceFaces[b].Id3;
-                        NewShadow.VIndex4 = indiceFaces[b].Id1;
-
-                        bool TestEdgeOne = false;
-                        bool TestEdgeTwo = false;
-                        bool TestEdgeThree = false;
-
-                        for (int a = 0; a < NewEdgeData.Count; a++)
-                        {
-                            if (NewEdgeData[a].VerticeIndex1 == NewShadow.VIndex1 && NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex2)
-                            {
-                                TestEdgeOne = true;
-                                NewShadow.EdgeIndex1 = a;
-                                NewShadow.ReadModeEdge1 = 0;
-                            }
-
-                            if (NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex1 && NewEdgeData[a].VerticeIndex3 == NewShadow.VIndex2)
-                            {
-                                TestEdgeOne = true;
-                                NewShadow.EdgeIndex1 = a;
-                                NewShadow.ReadModeEdge1 = 1;
-                            }
-                        }
-
-                        if (!TestEdgeOne)
-                        {
-                            TrickyXboxMXF.EdgeData NewEdge = new TrickyXboxMXF.EdgeData();
-                            NewEdge.VerticeIndex1 = NewShadow.VIndex1;
-                            NewEdge.VerticeIndex2 = NewShadow.VIndex2;
-                            NewEdge.VerticeIndex3 = NewShadow.VIndex1;
-                            NewEdgeData.Add(NewEdge);
-
-                            NewShadow.EdgeIndex1 = NewEdgeData.Count - 1;
-                        }
-
-                        for (int a = 0; a < NewEdgeData.Count; a++)
-                        {
-                            if (NewEdgeData[a].VerticeIndex1 == NewShadow.VIndex2 && NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex3)
-                            {
-                                TestEdgeTwo = true;
-                                NewShadow.EdgeIndex1 = a;
-                                NewShadow.ReadModeEdge1 = 0;
-                            }
-
-                            if (NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex2 && NewEdgeData[a].VerticeIndex3 == NewShadow.VIndex3)
-                            {
-                                TestEdgeTwo = true;
-                                NewShadow.EdgeIndex1 = a;
-                                NewShadow.ReadModeEdge1 = 1;
-                            }
-                        }
-
-                        if (!TestEdgeTwo)
-                        {
-                            TrickyXboxMXF.EdgeData NewEdge = new TrickyXboxMXF.EdgeData();
-                            NewEdge.VerticeIndex1 = NewShadow.VIndex2;
-                            NewEdge.VerticeIndex2 = NewShadow.VIndex3;
-                            NewEdge.VerticeIndex3 = NewShadow.VIndex2;
-                            NewEdgeData.Add(NewEdge);
-
-                            NewShadow.EdgeIndex2 = NewEdgeData.Count - 1;
-                        }
-
-                        for (int a = 0; a < NewEdgeData.Count; a++)
-                        {
-                            if (NewEdgeData[a].VerticeIndex1 == NewShadow.VIndex3 && NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex4)
-                            {
-                                TestEdgeThree = true;
-                                NewShadow.EdgeIndex1 = a;
-                                NewShadow.ReadModeEdge1 = 0;
-                            }
-
-                            if (NewEdgeData[a].VerticeIndex2 == NewShadow.VIndex3 && NewEdgeData[a].VerticeIndex3 == NewShadow.VIndex4)
-                            {
-                                TestEdgeThree = true;
-                                NewShadow.EdgeIndex1 = a;
-                                NewShadow.ReadModeEdge1 = 1;
-                            }
-                        }
-
-                        if (!TestEdgeThree)
-                        {
-                            TrickyXboxMXF.EdgeData NewEdge = new TrickyXboxMXF.EdgeData();
-                            NewEdge.VerticeIndex1 = NewShadow.VIndex3;
-                            NewEdge.VerticeIndex2 = NewShadow.VIndex4;
-                            NewEdge.VerticeIndex3 = NewShadow.VIndex3;
-                            NewEdgeData.Add(NewEdge);
-
-                            NewShadow.EdgeIndex3 = NewEdgeData.Count - 1;
-                        }
-
-                        NewShadowData.Add(NewShadow);
-                    }
-                }
-
                 //indiceFaces = TristripGenerator.NeighbourPriority(indiceFaces);
 
                 //Send to Tristrip Generator
@@ -1595,8 +1444,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 TempTrickyMesh.vertexDatas = VectorPoint;
                 TempTrickyMesh.unknownVertexData = VectorPoint;
                 TempTrickyMesh.tristripHeaders = NewTristripsHeaders;
-                TempTrickyMesh.shadowDatas = NewShadowData;
-                TempTrickyMesh.edgeDatas = NewEdgeData;
+                GenerateShadowData(NewTristripsHeaders, out TempTrickyMesh.shadowDatas, out TempTrickyMesh.edgeDatas);
 
 
                 if (!TempReMesh.BodyHead)
