@@ -48,8 +48,8 @@ namespace SSXLibrary.FileHandlers
                     temp1.unkownInt1 = StreamUtil.ReadInt8(stream); //2 //Parent Model ID?
                     temp1.UnlockCondition = stream.ReadByte(); //3
                     temp1.TextureType = StreamUtil.ReadInt8(stream); //4 //Texture ID
-                    temp1.ItemID = StreamUtil.ReadInt16(stream, GCFile);
-                    temp1.ParentID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp1.BoltID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp1.ParentBoltID = StreamUtil.ReadInt16(stream, GCFile);
 
                     temp1.category = StreamUtil.ReadInt8(stream); //9
                     temp1.buyable = stream.ReadByte() == 0; //10
@@ -58,23 +58,23 @@ namespace SSXLibrary.FileHandlers
 
                     temp1.unkownInt5 = stream.ReadByte(); //12
                     
-                    temp1.weight = StreamUtil.ReadInt16(stream, GCFile); //13-14
+                    temp1.ItemLimitWeight = StreamUtil.ReadInt16(stream, GCFile); //13-14
                     temp1.Cost = StreamUtil.ReadInt16(stream, GCFile); //15-16
-                    temp1.FileID = StreamUtil.ReadInt8(stream); ; //17
+                    temp1.PartSlot = StreamUtil.ReadInt8(stream); ; //17
                     temp1.SpecialID = StreamUtil.ReadInt8(stream); //18
                     temp1.SpecialID2 = StreamUtil.ReadInt8(stream); //19
                     temp1.SpecialID3 = StreamUtil.ReadInt8(stream); //20
 
-                    temp1.nameOffset = StreamUtil.ReadUInt32(stream, GCFile);
-                    temp1.ModelIDOffset = StreamUtil.ReadUInt32(stream, GCFile);
-                    temp1.ModelID2Offset = StreamUtil.ReadUInt32(stream, GCFile);
-                    temp1.ModelID3Offset = StreamUtil.ReadUInt32(stream, GCFile);
-                    temp1.ModelID4Offset = StreamUtil.ReadUInt32(stream, GCFile);
+                    temp1.NameOffset = StreamUtil.ReadUInt32(stream, GCFile);
+                    temp1.ModelHighOffset = StreamUtil.ReadUInt32(stream, GCFile);
+                    temp1.ModelMediumOffset = StreamUtil.ReadUInt32(stream, GCFile);
+                    temp1.ModelLowOffset = StreamUtil.ReadUInt32(stream, GCFile);
+                    temp1.ModelShadowOffset = StreamUtil.ReadUInt32(stream, GCFile);
                     temp1.ModelPathOffset = StreamUtil.ReadUInt32(stream, GCFile);
                     temp1.TexturePathOffset = StreamUtil.ReadUInt32(stream, GCFile);
                     temp1.SmallIconOffset = StreamUtil.ReadUInt32(stream, GCFile);
 
-                    temp1.unkownInt6 = StreamUtil.ReadUInt32(stream, GCFile);
+                    temp1.Flags = StreamUtil.ReadUInt32(stream, GCFile);
                     
                     if(characters.Count-1 != temp1.CharacterID)
                     {
@@ -82,7 +82,7 @@ namespace SSXLibrary.FileHandlers
                         tempSlot.entries = new List<ItemEntries>();
                         tempSlot.equipLinks = new List<EquipLink>();
                         tempSlot.defaultOutfits = new List<DefaultOutfit>();
-                        tempSlot.handMatch = new List<HandMatch>();
+                        tempSlot.nisModelPairs = new List<NisModelPair>();
                         tempSlot.entries.Add(temp1);
                         characters.Add(tempSlot);
                     }
@@ -102,16 +102,15 @@ namespace SSXLibrary.FileHandlers
                     //Read 12 bytes
                     EquipLink temp2 = new EquipLink();
                     temp2.CharacterID = stream.ReadByte();
-                    temp2.MainItemEquip = stream.ReadByte(); //Effects what can be equiped with what
-                    temp2.MainItemID = StreamUtil.ReadInt16(stream, GCFile); //Effects model loading (Possible Item ID)
-                    temp2.UnkownInt2 = stream.ReadByte(); // No idea
+                    temp2.OnEquip = stream.ReadByte();
+                    temp2.BoltID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp2.UnkownInt2 = stream.ReadByte();
 
-                    //All seem to be relyant on the next
-                    temp2.IfEquipBool = stream.ReadByte(); //No idea
-                    temp2.IfEquipID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp2.ConditionEquipped = stream.ReadByte();
+                    temp2.ConditionBoltID = StreamUtil.ReadInt16(stream, GCFile);
                     temp2.UnkownInt5 = stream.ReadByte();
-                    temp2.SecondaryItemEquip = stream.ReadByte();
-                    temp2.SecondaryItemID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp2.TargetEquipped = stream.ReadByte();
+                    temp2.TargetBoltID = StreamUtil.ReadInt16(stream, GCFile);
 
 
                     var tempSlot = characters[temp2.CharacterID];
@@ -126,14 +125,14 @@ namespace SSXLibrary.FileHandlers
                 for (int i = 0; i < ammount3; i++)
                 {
                     //Read 8 bytes
-                    HandMatch temp3 = new HandMatch();
+                    NisModelPair temp3 = new NisModelPair();
                     temp3.CharID = StreamUtil.ReadInt32(stream);
-                    temp3.LeftHand = StreamUtil.ReadInt16(stream, GCFile);
-                    temp3.RightHand = StreamUtil.ReadInt16(stream, GCFile);
-                    //HandMatch.Add(temp3);
+                    temp3.NisBoltID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp3.RaceBoltID = StreamUtil.ReadInt16(stream, GCFile);
+                    //NisModelPair.Add(temp3);
 
                     var tempSlot = characters[temp3.CharID];
-                    tempSlot.handMatch.Add(temp3);
+                    tempSlot.nisModelPairs.Add(temp3);
                     characters[temp3.CharID] = tempSlot;
                 }
 
@@ -145,8 +144,8 @@ namespace SSXLibrary.FileHandlers
                     //Read 8 Bytes
                     DefaultOutfit temp4 = new DefaultOutfit();
                     temp4.CharID = StreamUtil.ReadInt32(stream);
-                    temp4.CategoryID = StreamUtil.ReadInt16(stream, GCFile);
-                    temp4.ItemID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp4.ClassID = StreamUtil.ReadInt16(stream, GCFile);
+                    temp4.BoltID = StreamUtil.ReadInt16(stream, GCFile);
 
                     var tempSlot = characters[temp4.CharID];
                     tempSlot.defaultOutfits.Add(temp4);
@@ -172,25 +171,25 @@ namespace SSXLibrary.FileHandlers
                     for (int a = 0; a < tempChar.entries.Count; a++)
                     {
                         var temp5 = tempChar.entries[a];
-                        if (StringPos.IndexOf(temp5.nameOffset) != -1)
+                        if (StringPos.IndexOf(temp5.NameOffset) != -1)
                         {
-                            temp5.itemName = StringList[StringPos.IndexOf(temp5.nameOffset)];
+                            temp5.Name = StringList[StringPos.IndexOf(temp5.NameOffset)];
                         }
-                        if (StringPos.IndexOf(temp5.ModelIDOffset) != -1)
+                        if (StringPos.IndexOf(temp5.ModelHighOffset) != -1)
                         {
-                            temp5.ModelID = StringList[StringPos.IndexOf(temp5.ModelIDOffset)];
+                            temp5.ModelHigh = StringList[StringPos.IndexOf(temp5.ModelHighOffset)];
                         }
-                        if (StringPos.IndexOf(temp5.ModelID2Offset) != -1)
+                        if (StringPos.IndexOf(temp5.ModelMediumOffset) != -1)
                         {
-                            temp5.ModelID2 = StringList[StringPos.IndexOf(temp5.ModelID2Offset)];
+                            temp5.ModelMedium = StringList[StringPos.IndexOf(temp5.ModelMediumOffset)];
                         }
-                        if (StringPos.IndexOf(temp5.ModelID3Offset) != -1)
+                        if (StringPos.IndexOf(temp5.ModelLowOffset) != -1)
                         {
-                            temp5.ModelID3 = StringList[StringPos.IndexOf(temp5.ModelID3Offset)];
+                            temp5.ModelLow = StringList[StringPos.IndexOf(temp5.ModelLowOffset)];
                         }
-                        if (StringPos.IndexOf(temp5.ModelID4Offset) != -1)
+                        if (StringPos.IndexOf(temp5.ModelShadowOffset) != -1)
                         {
-                            temp5.ModelID4 = StringList[StringPos.IndexOf(temp5.ModelID4Offset)];
+                            temp5.ModelShadow = StringList[StringPos.IndexOf(temp5.ModelShadowOffset)];
                         }
                         if (StringPos.IndexOf(temp5.ModelPathOffset) != -1)
                         {
@@ -206,7 +205,7 @@ namespace SSXLibrary.FileHandlers
                         }
                         tempChar.entries[a] = temp5;
                     }
-                    //tempChar.entries.Sort((s1, s2) => s1.ItemID.CompareTo(s2.ItemID));
+                    //tempChar.entries.Sort((s1, s2) => s1.BoltID.CompareTo(s2.BoltID));
                     characters[i] = tempChar;
                 }
 
@@ -259,8 +258,8 @@ namespace SSXLibrary.FileHandlers
                     stream.WriteByte((byte)TempEntry.UnlockCondition);
                     stream.WriteByte((byte)TempEntry.TextureType);
 
-                    StreamUtil.WriteInt16(stream, TempEntry.ItemID, GCFile);
-                    StreamUtil.WriteInt16(stream, TempEntry.ParentID, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.BoltID, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.ParentBoltID, GCFile);
 
                     StreamUtil.WriteUInt8(stream, (byte)TempEntry.category);
                     stream.WriteByte((byte)(TempEntry.buyable ? 0 : 255));
@@ -268,24 +267,24 @@ namespace SSXLibrary.FileHandlers
 
                     stream.WriteByte((byte)TempEntry.unkownInt5);
 
-                    StreamUtil.WriteInt16(stream, TempEntry.weight, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.ItemLimitWeight, GCFile);
                     StreamUtil.WriteInt16(stream, TempEntry.Cost, GCFile);
 
-                    stream.WriteByte((byte)TempEntry.FileID);
+                    stream.WriteByte((byte)TempEntry.PartSlot);
                     stream.WriteByte((byte)TempEntry.SpecialID);
                     stream.WriteByte((byte)TempEntry.SpecialID2);
                     stream.WriteByte((byte)TempEntry.SpecialID3);
 
-                    WriteStringList(stream, streamString, TempEntry.itemName);
-                    WriteStringList(stream, streamString, TempEntry.ModelID);
-                    WriteStringList(stream, streamString, TempEntry.ModelID2);
-                    WriteStringList(stream, streamString, TempEntry.ModelID3);
-                    WriteStringList(stream, streamString, TempEntry.ModelID4);
+                    WriteStringList(stream, streamString, TempEntry.Name);
+                    WriteStringList(stream, streamString, TempEntry.ModelHigh);
+                    WriteStringList(stream, streamString, TempEntry.ModelMedium);
+                    WriteStringList(stream, streamString, TempEntry.ModelLow);
+                    WriteStringList(stream, streamString, TempEntry.ModelShadow);
                     WriteStringList(stream, streamString, TempEntry.ModelPath);
                     WriteStringList(stream, streamString, TempEntry.TexturePath);
                     WriteStringList(stream, streamString, TempEntry.SmallIcon);
 
-                    StreamUtil.WriteInt32(stream, TempEntry.unkownInt6);
+                    StreamUtil.WriteInt32(stream, TempEntry.Flags);
                 }
             }
 
@@ -309,14 +308,14 @@ namespace SSXLibrary.FileHandlers
                     var TempEntry = TempCharEntry.equipLinks[i];
 
                     stream.WriteByte((byte)TempEntry.CharacterID);
-                    stream.WriteByte((byte)TempEntry.MainItemEquip);
-                    StreamUtil.WriteInt16(stream, TempEntry.MainItemID, GCFile);
+                    stream.WriteByte((byte)TempEntry.OnEquip);
+                    StreamUtil.WriteInt16(stream, TempEntry.BoltID, GCFile);
                     stream.WriteByte((byte)TempEntry.UnkownInt2);
-                    stream.WriteByte((byte)TempEntry.IfEquipBool);
-                    StreamUtil.WriteInt16(stream, TempEntry.IfEquipID, GCFile);
+                    stream.WriteByte((byte)TempEntry.ConditionEquipped);
+                    StreamUtil.WriteInt16(stream, TempEntry.ConditionBoltID, GCFile);
                     stream.WriteByte((byte)TempEntry.UnkownInt5);
-                    stream.WriteByte((byte)TempEntry.SecondaryItemEquip);
-                    StreamUtil.WriteInt16(stream, TempEntry.SecondaryItemID, GCFile);
+                    stream.WriteByte((byte)TempEntry.TargetEquipped);
+                    StreamUtil.WriteInt16(stream, TempEntry.TargetBoltID, GCFile);
                 }
             }
 
@@ -324,7 +323,7 @@ namespace SSXLibrary.FileHandlers
 
             for (int i = 0; i < characters.Count; i++)
             {
-                for (int a = 0; a < characters[i].handMatch.Count; a++)
+                for (int a = 0; a < characters[i].nisModelPairs.Count; a++)
                 {
                     ListCount++;
                 }
@@ -336,13 +335,13 @@ namespace SSXLibrary.FileHandlers
             {
                 var TempCharEntry = characters[j];
 
-                for (int i = 0; i < TempCharEntry.handMatch.Count; i++)
+                for (int i = 0; i < TempCharEntry.nisModelPairs.Count; i++)
                 {
-                    var TempEntry = TempCharEntry.handMatch[i];
+                    var TempEntry = TempCharEntry.nisModelPairs[i];
 
                     StreamUtil.WriteInt32(stream, TempEntry.CharID);
-                    StreamUtil.WriteInt16(stream, TempEntry.LeftHand, GCFile);
-                    StreamUtil.WriteInt16(stream, TempEntry.RightHand, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.NisBoltID, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.RaceBoltID, GCFile);
                 }
             }
 
@@ -367,8 +366,8 @@ namespace SSXLibrary.FileHandlers
                     var TempEntry = TempCharEntry.defaultOutfits[i];
 
                     StreamUtil.WriteInt32(stream, TempEntry.CharID);
-                    StreamUtil.WriteInt16(stream, TempEntry.CategoryID, GCFile);
-                    StreamUtil.WriteInt16(stream, TempEntry.ItemID, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.ClassID, GCFile);
+                    StreamUtil.WriteInt16(stream, TempEntry.BoltID, GCFile);
                 }
             }
 
@@ -415,7 +414,7 @@ namespace SSXLibrary.FileHandlers
         {
             for (int i = 0; i < characters[CharID].entries.Count; i++)
             {
-                if (characters[CharID].entries[i].ItemID==ID)
+                if (characters[CharID].entries[i].BoltID==ID)
                 {
                     return i;
                 }
@@ -436,24 +435,24 @@ namespace SSXLibrary.FileHandlers
 
             if(EntryIndex!=-1)
             {
-                return CheckItemChildLoop(Char, ID, CharEntry.entries[EntryIndex].ParentID);
+                return CheckItemChildLoop(Char, ID, CharEntry.entries[EntryIndex].ParentBoltID);
             }
 
             return true;
         }
 
-        private bool CheckItemChildLoop(int Char, int ItemID, int CheckChildID)
+        private bool CheckItemChildLoop(int Char, int BoltID, int CheckChildID)
         {
             var CharEntry = characters[Char];
             int EntryIndex = GetItemIndex(Char, CheckChildID);
 
-            if (ItemID == CheckChildID)
+            if (BoltID == CheckChildID)
             {
                 return false;
             }
             if (EntryIndex != -1)
             {
-                return CheckItemChildLoop(Char, ItemID, CharEntry.entries[EntryIndex].ParentID);
+                return CheckItemChildLoop(Char, BoltID, CharEntry.entries[EntryIndex].ParentBoltID);
             }
 
             return true;
@@ -466,7 +465,7 @@ namespace SSXLibrary.FileHandlers
         public List<ItemEntries> entries;
         public List<EquipLink> equipLinks;
         public List<DefaultOutfit> defaultOutfits;
-        public List<HandMatch> handMatch;
+        public List<NisModelPair> nisModelPairs;
     }
 
     public struct ItemEntries
@@ -476,30 +475,30 @@ namespace SSXLibrary.FileHandlers
         public int UnlockCondition;
         public int TextureType;
         //0-Suit,1-Head,2-alph,3-Boot,4-Board,5-extback,6-exthead/top?,
-        public int ItemID;
-        public int ParentID;
+        public int BoltID;
+        public int ParentBoltID;
         public int category;
         public bool buyable;
         public int menuOrder;
         public int unkownInt5; //UI Menu Type?
-        public int weight;
+        public int ItemLimitWeight;
         public int Cost;
-        public int FileID;
+        public int PartSlot;
 
         public int SpecialID;
         public int SpecialID2;
         public int SpecialID3;
 
-        public int nameOffset;
-        public string itemName;
-        public int ModelIDOffset;
-        public string ModelID;
-        public int ModelID2Offset;
-        public string ModelID2;
-        public int ModelID3Offset;
-        public string ModelID3;
-        public int ModelID4Offset;
-        public string ModelID4;
+        public int NameOffset;
+        public string Name;
+        public int ModelHighOffset;
+        public string ModelHigh;
+        public int ModelMediumOffset;
+        public string ModelMedium;
+        public int ModelLowOffset;
+        public string ModelLow;
+        public int ModelShadowOffset;
+        public string ModelShadow;
         public int ModelPathOffset;
         public string ModelPath;
         public int TexturePathOffset;
@@ -507,34 +506,33 @@ namespace SSXLibrary.FileHandlers
         public int SmallIconOffset;
         public string SmallIcon;
 
-        public int unkownInt6; //Effects Equip??
+        public int Flags;
     }
 
     public struct EquipLink
     {
         public int CharacterID;
-        public int MainItemEquip;
-        public int MainItemID;
+        public int OnEquip;
+        public int BoltID;
         public int UnkownInt2;
-        public int IfEquipBool;
-        public int IfEquipID;
+        public int ConditionEquipped;
+        public int ConditionBoltID;
         public int UnkownInt5;
-        public int UnkownInt6;
-        public int SecondaryItemEquip;
-        public int SecondaryItemID;
+        public int TargetEquipped;
+        public int TargetBoltID;
     }
 
-    public struct HandMatch
+    public struct NisModelPair
     {
         public int CharID;
-        public int LeftHand;
-        public int RightHand;
+        public int NisBoltID;
+        public int RaceBoltID;
     }
 
     public struct DefaultOutfit
     {
         public int CharID;
-        public int CategoryID;
-        public int ItemID;
+        public int ClassID;
+        public int BoltID;
     }
 }
