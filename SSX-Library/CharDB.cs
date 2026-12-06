@@ -80,14 +80,14 @@ public sealed class CharDB
     {
         foreach (var info in infoList)
         {
-            stream.WriteAsciiWithLength(info.LongName, 32);
-            stream.WriteAsciiWithLength(info.FirstName, 16);
+            stream.WriteAsciiWithLength(info.Name, 32);
+            stream.WriteAsciiWithLength(info.ShortName, 16);
             stream.WriteAsciiWithLength(info.NickName, 16);
             stream.WriteUInt32(info.Weight, ByteOrder.LittleEndian);
-            stream.WriteUInt32(info.Stance, ByteOrder.LittleEndian);
-            stream.WriteInt32(info.ModelSize, ByteOrder.LittleEndian);
+            stream.WriteUInt32(info.IsGoofyFoot, ByteOrder.LittleEndian);
+            stream.WriteInt32(info.Scale, ByteOrder.LittleEndian);
             stream.WriteAsciiWithLength(info.BloodType, 16);
-            stream.WriteUInt32(info.Gender, ByteOrder.LittleEndian);
+            stream.WriteUInt32(info.IsFemale, ByteOrder.LittleEndian);
             stream.WriteUInt32(info.Age, ByteOrder.LittleEndian);
             stream.WriteAsciiWithLength(info.Height, 16);
             stream.WriteAsciiWithLength(info.Nationality, 16);
@@ -99,15 +99,15 @@ public sealed class CharDB
     {
         foreach (var info in infoList)
         {
-            stream.WriteAsciiWithLength(info.FirstNameEnglish, 16);
-            stream.WriteUtf16WithLength(info.LongName, 32);
-            stream.WriteUtf16WithLength(info.FirstName, 16);
+            stream.WriteAsciiWithLength(info.ShortNameEnglish, 16);
+            stream.WriteUtf16WithLength(info.Name, 32);
+            stream.WriteUtf16WithLength(info.ShortName, 16);
             stream.WriteUtf16WithLength(info.NickName, 16);
             stream.WriteUInt32(info.Weight, ByteOrder.LittleEndian);
-            stream.WriteUInt32(info.Stance, ByteOrder.LittleEndian);
-            stream.WriteInt32(info.ModelSize, ByteOrder.LittleEndian);
+            stream.WriteUInt32(info.IsGoofyFoot, ByteOrder.LittleEndian);
+            stream.WriteInt32(info.Scale, ByteOrder.LittleEndian);
             stream.WriteAsciiWithLength(info.BloodType, 16);
-            stream.WriteUInt32(info.Gender, ByteOrder.LittleEndian);
+            stream.WriteUInt32(info.IsFemale, ByteOrder.LittleEndian);
             stream.WriteUInt32(info.Age, ByteOrder.LittleEndian);
             stream.WriteAsciiWithLength(info.Height, 16);
             stream.WriteAsciiWithLength(info.Nationality, 16);
@@ -119,8 +119,8 @@ public sealed class CharDB
     {
         foreach (var info in infoList)
         {
-            stream.WriteAsciiWithLength(info.FirstNameEnglish, 8);
-            stream.WriteUtf16WithLength(info.LongName, 24);
+            stream.WriteAsciiWithLength(info.ShortNameEnglish, 8);
+            stream.WriteUtf16WithLength(info.Name, 24);
         }
     }
 
@@ -128,14 +128,14 @@ public sealed class CharDB
     {
         Info info = new()
         {
-            LongName = stream.ReadAsciiWithLength(32, false),
-            FirstName = stream.ReadAsciiWithLength(16, false),
+            Name = stream.ReadAsciiWithLength(32, false),
+            ShortName = stream.ReadAsciiWithLength(16, false),
             NickName = stream.ReadAsciiWithLength(16, false),
             Weight = stream.ReadUInt32(ByteOrder.LittleEndian),
-            Stance = stream.ReadUInt32(ByteOrder.LittleEndian),
-            ModelSize = stream.ReadInt32(ByteOrder.LittleEndian),
+            IsGoofyFoot = stream.ReadUInt32(ByteOrder.LittleEndian),
+            Scale = stream.ReadInt32(ByteOrder.LittleEndian),
             BloodType = stream.ReadAsciiWithLength(16, false),
-            Gender = stream.ReadUInt32(ByteOrder.LittleEndian),
+            IsFemale = stream.ReadUInt32(ByteOrder.LittleEndian),
             Age = stream.ReadUInt32(ByteOrder.LittleEndian),
             Height = stream.ReadAsciiWithLength(16, false),
             Nationality = stream.ReadAsciiWithLength(16, false),
@@ -148,15 +148,15 @@ public sealed class CharDB
     {
         Info info = new()
         {
-            FirstNameEnglish = stream.ReadAsciiWithLength(16, false),
-            LongName = stream.ReadUtf16WithByteLength(32, false),
-            FirstName = stream.ReadUtf16WithByteLength(16, false),
+            ShortNameEnglish = stream.ReadAsciiWithLength(16, false),
+            Name = stream.ReadUtf16WithByteLength(32, false),
+            ShortName = stream.ReadUtf16WithByteLength(16, false),
             NickName = stream.ReadUtf16WithByteLength(16, false),
             Weight = stream.ReadUInt32(ByteOrder.LittleEndian),
-            Stance = stream.ReadUInt32(ByteOrder.LittleEndian),
-            ModelSize = stream.ReadInt32(ByteOrder.LittleEndian),
+            IsGoofyFoot = stream.ReadUInt32(ByteOrder.LittleEndian),
+            Scale = stream.ReadInt32(ByteOrder.LittleEndian),
             BloodType = stream.ReadAsciiWithLength(16, false),
-            Gender = stream.ReadUInt32(ByteOrder.LittleEndian),
+            IsFemale = stream.ReadUInt32(ByteOrder.LittleEndian),
             Age = stream.ReadUInt32(ByteOrder.LittleEndian),
             Height = stream.ReadAsciiWithLength(16, false),
             Nationality = stream.ReadAsciiWithLength(16, false),
@@ -169,23 +169,23 @@ public sealed class CharDB
     {
         Info info = new()
         {
-            FirstNameEnglish = stream.ReadAsciiWithLength(8, false),
-            LongName = stream.ReadUtf16WithByteLength(24, false),
+            ShortNameEnglish = stream.ReadAsciiWithLength(8, false),
+            Name = stream.ReadUtf16WithByteLength(24, false),
         };
         infoList.Add(info);
     }
 
     public struct Info
     {
-        public string FirstNameEnglish;
-        public string LongName;
-        public string FirstName;
+        public string ShortNameEnglish;
+        public string Name;
+        public string ShortName;
         public string NickName;
         public uint Weight;
-        public uint Stance;
-        public int ModelSize;
+        public uint IsGoofyFoot;
+        public int Scale;
         public string BloodType;
-        public uint Gender;
+        public uint IsFemale;
         public uint Age;
         public string Height;
         public string Nationality;
