@@ -51,12 +51,22 @@ namespace SSXLibrary.FileHandlers
                     temp1.BoltID = StreamUtil.ReadInt16(stream, GCFile);
                     temp1.ParentBoltID = StreamUtil.ReadInt16(stream, GCFile);
 
-                    temp1.category = StreamUtil.ReadInt8(stream); //9
-                    temp1.buyable = stream.ReadByte() == 0; //10
+                    if(!GCFile)
+                    {
+                        temp1.category = StreamUtil.ReadInt8(stream); //9
+                        temp1.buyable = stream.ReadByte() == 0; //10
 
-                    temp1.menuOrder = stream.ReadByte(); //11
+                        temp1.menuOrder = stream.ReadByte(); //11
+                        temp1.unkownInt5 = stream.ReadByte(); //12
+                    }
+                    else
+                    {
+                        temp1.buyable = stream.ReadByte() == 0; //10
+                        temp1.category = StreamUtil.ReadInt8(stream); //9
 
-                    temp1.unkownInt5 = stream.ReadByte(); //12
+                        temp1.unkownInt5 = stream.ReadByte(); //12
+                        temp1.menuOrder = stream.ReadByte(); //11
+                    }
                     
                     temp1.ItemLimitWeight = StreamUtil.ReadInt16(stream, GCFile); //13-14
                     temp1.Cost = StreamUtil.ReadInt16(stream, GCFile); //15-16
@@ -261,11 +271,20 @@ namespace SSXLibrary.FileHandlers
                     StreamUtil.WriteInt16(stream, TempEntry.BoltID, GCFile);
                     StreamUtil.WriteInt16(stream, TempEntry.ParentBoltID, GCFile);
 
-                    StreamUtil.WriteUInt8(stream, (byte)TempEntry.category);
-                    stream.WriteByte((byte)(TempEntry.buyable ? 0 : 255));
-                    stream.WriteByte((byte)TempEntry.menuOrder);
-
-                    stream.WriteByte((byte)TempEntry.unkownInt5);
+                    if (!GCFile)
+                    {
+                        StreamUtil.WriteUInt8(stream, (byte)TempEntry.category);
+                        stream.WriteByte((byte)(TempEntry.buyable ? 0 : 255));
+                        stream.WriteByte((byte)TempEntry.menuOrder);
+                        stream.WriteByte((byte)TempEntry.unkownInt5);
+                    }
+                    else
+                    {
+                        stream.WriteByte((byte)(TempEntry.buyable ? 0 : 255));
+                        StreamUtil.WriteUInt8(stream, (byte)TempEntry.category);
+                        stream.WriteByte((byte)TempEntry.unkownInt5);
+                        stream.WriteByte((byte)TempEntry.menuOrder);
+                    }
 
                     StreamUtil.WriteInt16(stream, TempEntry.ItemLimitWeight, GCFile);
                     StreamUtil.WriteInt16(stream, TempEntry.Cost, GCFile);
