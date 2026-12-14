@@ -20,5 +20,36 @@ namespace SSXLibrary;
 /// </remarks>
 public static class SoundPack
 {
-    
+    /// <summary>
+    /// Extracts audio files from a .big and converts them to .wav audio files.
+    /// Once wavs are exported - they can be replaced with your own sounds. Never delete or add wav files,
+    /// keep the amout of files and their names the same.
+    /// </summary>
+    /// <param name="bigFile">Path to the big file to extract</param>
+    /// <param name="extractionFolder">Folder where the Wav files will be placed (The SoundPack folder)</param>
+    /// <param name="sxAudioToolsFolder">Folder to the SSX Audio Tools</param>
+    /// <remarks>
+    /// Do not modify the cache folder if you plan to Rebuild the SoundPack.
+    /// </remarks>
+    public static void Extract(string bigFile, string extractionFolder, string sxAudioToolsFolder, Game game)
+    {
+        if (game == Game.SSX3)
+        {
+            SSX3SoundPack.Extract(bigFile, extractionFolder, sxAudioToolsFolder);
+        }
+    }
+
+    /// <summary>
+    /// Archives a SoundPack folder back to a BIG file.
+    /// </summary>
+    /// <param name="folderToBuild">The folder containing the wav files and the cache</param>
+    /// <param name="bigFileOutput">Path where to place the created BIG file</param>
+    /// <param name="sxAudioToolsFolder">Folder to the SSX Audio Tools</param>
+    public static void Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder, Game game)
+    {
+        if (game == Game.SSX3)
+        {
+            SSX3SoundPack.Build(folderToBuild, bigFileOutput, sxAudioToolsFolder);
+        }
+    }
 }

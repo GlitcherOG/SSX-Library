@@ -74,6 +74,11 @@ internal static class AudioTools
         return Process.Start(startInfo);
     }
 
+    public static bool IsAudioToolsFolderValid()
+    {
+        return File.Exists(_sx_2002);
+    }
+
     public static bool IsWineInstalled()
     {
         if (!OperatingSystem.IsLinux()) return false;

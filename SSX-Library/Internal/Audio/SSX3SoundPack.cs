@@ -1,89 +1,162 @@
-using SSXLibrary.Internal.Utilities;
-using SSXLibrary.FileHandlers;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Hashing;
+using System.Text.Json;
+using SSXLibrary.Internal.BIG;
+using SSXLibrary.Internal.Utilities;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
+using SSXLibrary.FileHandlers;
 
 namespace SSXLibrary.Internal.Audio;
 
 internal static class SSX3SoundPack
 {
-    public static async Task FullExtractAsync(string MainBig, string ExtractFolder, string SXDirectory)
+
+    private static readonly EnumerationOptions _caseInsensitiveRecursive = new()
     {
-        // Validate MainBig file exists
-        if (!File.Exists(MainBig))
+        RecurseSubdirectories = true,
+        MatchCasing = MatchCasing.CaseInsensitive
+    };
+
+    private static readonly ParallelOptions _coreCountOptions = new()
+    {
+        MaxDegreeOfParallelism = Environment.ProcessorCount
+    };
+
+    private static readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
+    public static void Extract(string bigFile, string extractionFolder, string sxAudioToolsFolder)
+    {
+        if (!File.Exists(bigFile))
         {
-            throw new FileNotFoundException($"MainBig file not found: {MainBig}");
+            throw new FileNotFoundException($"Big file not found: {bigFile}");
+        }
+        AudioTools.AudioToolsPath = sxAudioToolsFolder;
+        if (!AudioTools.IsAudioToolsFolderValid())
+        {
+            throw new FileNotFoundException($"sx_2002.exe not found in audio tools: {sxAudioToolsFolder}");
+        }
+        if (!Directory.Exists(extractionFolder))
+        {
+            Directory.CreateDirectory(extractionFolder);
+        }
+        else if (Directory.EnumerateFileSystemEntries(extractionFolder).Any())
+        {
+            throw new InvalidOperationException($"Extraction folder is not empty: {extractionFolder}. Please use an empty folder.");
+        }
+        if (OperatingSystem.IsLinux() && !AudioTools.IsWineInstalled())
+        {
+            throw new Exception("Wine is not installed on your linux machine");
         }
 
-        // Validate SXDirectory exists
-        if (!Directory.Exists(SXDirectory))
-        {
-            throw new DirectoryNotFoundException($"SXDirectory not found: {SXDirectory}");
-        }
+        var cacheFolder = Path.Combine(extractionFolder, "_ssxlib_cache");
+        var headerFolder = Path.Combine(cacheFolder, "headers");
+        var dataFolder = Path.Combine(cacheFolder, "data");
+        var musicFolder = Path.Combine(cacheFolder, "music");
+        Directory.CreateDirectory(cacheFolder);
+        Directory.CreateDirectory(headerFolder);
+        Directory.CreateDirectory(dataFolder);
+        Directory.CreateDirectory(musicFolder);
 
-        // Check if sx_2002.exe exists in SXDirectory
-        string sx2002Path = Path.Combine(SXDirectory, "sx_2002.exe");
-        if (!File.Exists(sx2002Path))
+        // Extract the big file to the data folder.
+        // Exract the header big into the header folder.
+        // Delete the header .big from the data folder to cleanup.
+        BIGF4.Extract(bigFile, dataFolder);
+        var headerBig = Directory.GetFiles(dataFolder, "*.big", _caseInsensitiveRecursive);
+        if (headerBig.Length != 1)
         {
-            throw new FileNotFoundException($"sx_2002.exe not found in SXDirectory: {sx2002Path}");
+            throw new Exception("More than one or no BIG header file was found in the extracted BIG file.");
         }
+        BIGF4.Extract(headerBig[0], headerFolder);
+        File.Delete(headerBig[0]);
 
-        // Check if ExtractFolder is empty
-        if (!Directory.Exists(ExtractFolder))
+        // Split every DAT into .mus files.
+        var dataFiles = Directory.GetFiles(dataFolder, "*.DAT", _caseInsensitiveRecursive);
+        var musFiles = new ConcurrentBag<string>();
+        Parallel.ForEach(dataFiles, _coreCountOptions, dat =>
         {
-            Directory.CreateDirectory(ExtractFolder);
-        }
-        else
-        {
-            string[] existingFiles = Directory.GetFiles(ExtractFolder);
-            string[] existingDirs = Directory.GetDirectories(ExtractFolder);
-
-            if (existingFiles.Length > 0 || existingDirs.Length > 0)
+            foreach (var mus in SplitDatToMus(dat, cacheFolder))
             {
-                throw new InvalidOperationException($"ExtractFolder is not empty: {ExtractFolder}. Please use an empty folder.");
+                musFiles.Add(mus);
             }
-        }
+        });
 
-        Console.WriteLine("Starting Audio Extract");
-        //Extract Mainbig to the temp folder
-        string HiddenFolder = ExtractFolder + "\\OriginalData";
-        string HDRFolder = HiddenFolder + "\\HDRFolder";
-        string DATFolder = HiddenFolder + "\\DATFolder";
-        string MUSFolder = HiddenFolder + "\\MUSFolder";
-
-        DirectoryInfo di = Directory.CreateDirectory(HiddenFolder);
-        //di.Attributes = FileAttributes.Directory | FileAttributes.Hidden;
-
-        Console.WriteLine("Creating Hidden Directories");
-
-        Directory.CreateDirectory(HDRFolder);
-        Directory.CreateDirectory(DATFolder);
-        Directory.CreateDirectory(MUSFolder);
-
-        Console.WriteLine("Extracting Main Big");
-        BIG.Extract(MainBig, DATFolder);
-        string[] LangHeader = Directory.GetFiles(DATFolder, "*.big", SearchOption.AllDirectories);
-        if (LangHeader.Length != 1)
+        // Convert every .mus to .wav and hash the result, grouped by the folder each DAT's .mus files are in.
+        var hashesByFolder = new ConcurrentDictionary<string, ConcurrentDictionary<string, ulong>>();
+        Parallel.ForEach(musFiles, _coreCountOptions, mus =>
         {
-            throw new Exception("Incorrect Amount of Bigs");
-        }
+            // WAVs mirror the music tree under the extraction folder, e.g. music/x/000.mus -> <extract>/x/000.wav
+            string relative = Path.GetRelativePath(musicFolder, mus);
+            string wav = Path.Combine(extractionFolder, Path.ChangeExtension(relative, ".wav"));
+            Directory.CreateDirectory(Path.GetDirectoryName(wav)!);
 
-        Console.WriteLine("Extracting HDR Big");
-        BIG.Extract(LangHeader[0], HDRFolder);
-        File.Copy(sx2002Path, MUSFolder + "/sx.exe", true);
-        //Extract DATS to Correct Folders
-        string[] DATs = Directory.GetFiles(DATFolder, "*.DAT", SearchOption.AllDirectories);
-        Console.WriteLine("Starting DAT To WAV Conversion");
-        Console.WriteLine("Using " + maxProcesses.ToString() + " Threads");
-        List<Task> tasks = [];
+            using Process p = AudioTools.MusToWav(mus, wav)
+                ?? throw new InvalidOperationException($"Could not start sx_2002 for {mus}");
+            p.WaitForExit();
+            if (p.ExitCode != 0)
+            {
+                throw new Exception($"sx_2002 exited with {p.ExitCode} on {mus}");
+            }
 
-        for (int i = 0; i < DATs.Length; i++)
+            var folderHashes = hashesByFolder.GetOrAdd(Path.GetDirectoryName(mus)!, _ => new ConcurrentDictionary<string, ulong>());
+            folderHashes[Path.GetFileName(wav)] = XxHash64.HashToUInt64(File.ReadAllBytes(wav));
+        });
+
+        // Save one JSON per DAT folder, keyed by each WAV's file name.
+        foreach (var (folder, hashes) in hashesByFolder)
         {
-            tasks.Add(ExtractPrcoess(DATs[i], MUSFolder, ExtractFolder));
+            string json = JsonSerializer.Serialize(new Dictionary<string, ulong>(hashes), _jsonOptions);
+            File.WriteAllText(Path.Combine(folder, "wav-hashes.json"), json);
         }
-
-        await Task.WhenAll(tasks);
     }
+
+    /// <summary>
+    /// Splits a DAT file into its SCHl streams and writes each stream as a numbered .mus file.
+    /// </summary>
+    /// <param name="datPath">Path to a DAT file.</param>
+    /// <param name="cachePath">The _ssxlib_cache folder, containing the data and music folders.</param>
+    /// <returns>The paths of the .mus files written,</returns>
+    private static List<string> SplitDatToMus(string datPath, string cachePath)
+    {
+        var dataFolder = Path.Combine(cachePath, "data");
+        var musicFolder = Path.Combine(cachePath, "music");
+
+        // Mirror the DAT's place under the data folder, e.g. data/Sub/x.DAT -> music/Sub/x/000.mus
+        string relativePath = Path.GetRelativePath(dataFolder, datPath);
+        string musicDir = Path.Combine(musicFolder,
+            Path.GetDirectoryName(relativePath) ?? "",
+            Path.GetFileNameWithoutExtension(relativePath));
+        Directory.CreateDirectory(musicDir);
+
+        var musFiles = new List<string>();
+        using Stream stream = File.OpenRead(datPath);
+
+        var offsets = new List<long>();
+        long found;
+        while ((found = ByteConv.FindBytePattern(stream, "SCHl"u8.ToArray())) != -1)
+        {
+            offsets.Add(found);
+        }
+        
+        // Write each SCHl stream, from its offset up to the next one (or end of file),
+        // as a numbered .mus file.
+        for (int i = 0; i < offsets.Count; i++)
+        {
+            long end = i + 1 < offsets.Count ? offsets[i + 1] : stream.Length;
+            stream.Position = offsets[i];
+            byte[] data = stream.ReadBytes((int)(end - offsets[i]));
+
+            string musPath = Path.Combine(musicDir, $"{i:000}.mus");
+            File.WriteAllBytes(musPath, data);
+            musFiles.Add(musPath);
+        }
+
+        return musFiles;
+    }
+
 
     static async Task ExtractPrcoess(string DATFile, string MUSFolder, string ExtractFolder)
     {
@@ -406,5 +479,9 @@ internal static class SSX3SoundPack
         {
             semaphore.Release();
         }
+    }
+
+    public static void Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder)
+    {
     }
 }
