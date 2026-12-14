@@ -284,7 +284,7 @@ namespace SSXLibrary.FileHandlers
                     WriteStringList(stream, streamString, TempEntry.TexturePath);
                     WriteStringList(stream, streamString, TempEntry.SmallIcon);
 
-                    StreamUtil.WriteInt32(stream, TempEntry.Flags);
+                    StreamUtil.WriteInt32(stream, TempEntry.Flags, GCFile);
                 }
             }
 

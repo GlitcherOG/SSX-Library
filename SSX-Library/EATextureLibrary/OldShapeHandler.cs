@@ -30,7 +30,7 @@ namespace SSXLibrary.EATextureLibrary
             NoAlphaFix = _NoAlphaFix;
 
             ShapeImages = new List<ShapeImage>();
-            using (Stream stream = File.Open(path, FileMode.Open))
+            using (Stream stream = File.Open(path, FileMode.Open, FileAccess.Read))
             {
                 MagicWord = StreamUtil.ReadString(stream, 4);
 
@@ -209,6 +209,10 @@ namespace SSXLibrary.EATextureLibrary
                         shape.Matrix = StreamUtil.ReadBytes(stream, shape.Width * 8);
 
                         StreamUtil.AlignBy16(stream);
+                    }
+                    else if (shape.MatrixFormat == MatrixType.Unknown)
+                    {
+                        break;
                     }
                     else
                     {
