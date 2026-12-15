@@ -1,7 +1,9 @@
 using System.Buffers.Binary;
 using SSXLibrary.FileHandlers.Audio;
 
+/*
 namespace SSXLibrary.FileHandlers.Audio
+
 
 /// <summary>
 /// Encoder for the PS2 EA-XA v1 stream shape used by SSX Tricky race music
@@ -242,3 +244,5 @@ internal static class EaXaStreamEncoder
 
     private static void WriteU32(Stream output, uint value) => output.Write(BitConverter.GetBytes(value));
 }
+
+*/

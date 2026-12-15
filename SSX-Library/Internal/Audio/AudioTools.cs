@@ -40,8 +40,8 @@ internal static class AudioTools
         startInfo.ArgumentList.Add("-wave");
         startInfo.ArgumentList.Add("-s16l_int");
         startInfo.ArgumentList.Add("-playlocmaincpu");
-        startInfo.ArgumentList.Add(musPath);
-        startInfo.ArgumentList.Add($"-={wavPath}");
+        startInfo.ArgumentList.Add(ToToolPath(musPath));
+        startInfo.ArgumentList.Add($"-={ToToolPath(wavPath)}");
         return Process.Start(startInfo);
     }
 
@@ -68,10 +68,19 @@ internal static class AudioTools
         startInfo.ArgumentList.Add("-eaxa_blk");
         startInfo.ArgumentList.Add("-playlocmaincpu");
         startInfo.ArgumentList.Add("-removeuserall");
-        startInfo.ArgumentList.Add(wavPath);
-        startInfo.ArgumentList.Add($"-={musPath}");
+        startInfo.ArgumentList.Add(ToToolPath(wavPath));
+        startInfo.ArgumentList.Add($"-={ToToolPath(musPath)}");
         startInfo.ArgumentList.Add("-v3");
         return Process.Start(startInfo);
+    }
+
+    /// <summary>
+    /// Converts a path into the form sx_2002 and wine need on linux.
+    /// </summary>
+    private static string ToToolPath(string path)
+    {
+        if (!OperatingSystem.IsLinux()) return path;
+        return "Z:" + Path.GetFullPath(path).Replace(Path.DirectorySeparatorChar, '\\');
     }
 
     public static bool IsAudioToolsFolderValid()

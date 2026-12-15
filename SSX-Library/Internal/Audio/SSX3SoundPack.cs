@@ -5,7 +5,6 @@ using System.Text.Json;
 using SSXLibrary.Internal.BIG;
 using SSXLibrary.Internal.Utilities;
 using SSXLibrary.Internal.Utilities.StreamExtensions;
-using SSXLibrary.FileHandlers;
 
 namespace SSXLibrary.Internal.Audio;
 
@@ -88,10 +87,9 @@ internal static class SSX3SoundPack
         var hashesByFolder = new ConcurrentDictionary<string, ConcurrentDictionary<string, ulong>>();
         Parallel.ForEach(musFiles, _coreCountOptions, mus =>
         {
-            // WAVs mirror the music tree under the extraction folder, e.g. music/x/000.mus -> <extract>/x/000.wav
-            string relative = Path.GetRelativePath(musicFolder, mus);
-            string wav = Path.Combine(extractionFolder, Path.ChangeExtension(relative, ".wav"));
-            Directory.CreateDirectory(Path.GetDirectoryName(wav)!);
+            // WAVs sit flat in the extraction folder, named [datFilename]_[musFilename].wav
+            string datName = Path.GetFileName(Path.GetDirectoryName(mus)!);
+            string wav = Path.Combine(extractionFolder, $"{datName}_{Path.GetFileNameWithoutExtension(mus)}.wav");
 
             using Process p = AudioTools.MusToWav(mus, wav)
                 ?? throw new InvalidOperationException($"Could not start sx_2002 for {mus}");
@@ -157,7 +155,7 @@ internal static class SSX3SoundPack
         return musFiles;
     }
 
-
+    /*
     static async Task ExtractPrcoess(string DATFile, string MUSFolder, string ExtractFolder)
     {
         await semaphore.WaitAsync();
@@ -480,6 +478,7 @@ internal static class SSX3SoundPack
             semaphore.Release();
         }
     }
+    */
 
     public static void Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder)
     {
