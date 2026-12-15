@@ -83,10 +83,7 @@ internal static class AudioTools
         return "Z:" + Path.GetFullPath(path).Replace(Path.DirectorySeparatorChar, '\\');
     }
 
-    public static bool IsAudioToolsFolderValid()
-    {
-        return File.Exists(_sx_2002);
-    }
+    public static bool IsAudioToolsFolderValid() => File.Exists(_sx_2002);
 
     public static bool IsWineInstalled()
     {

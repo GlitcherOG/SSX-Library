@@ -27,7 +27,7 @@ internal static class SSX3SoundPack
         WriteIndented = true
     };
 
-    public static void Extract(string bigFile, string extractionFolder, string sxAudioToolsFolder)
+    public static async Task Extract(string bigFile, string extractionFolder, string sxAudioToolsFolder)
     {
         if (!File.Exists(bigFile))
         {
@@ -75,32 +75,42 @@ internal static class SSX3SoundPack
         // Split every DAT into .mus files.
         var dataFiles = Directory.GetFiles(dataFolder, "*.DAT", _caseInsensitiveRecursive);
         var musFiles = new ConcurrentBag<string>();
-        Parallel.ForEach(dataFiles, _coreCountOptions, dat =>
+        await Parallel.ForEachAsync(dataFiles, _coreCountOptions, (dat, ct) =>
         {
             foreach (var mus in SplitDatToMus(dat, cacheFolder))
             {
                 musFiles.Add(mus);
             }
+            return ValueTask.CompletedTask;
         });
+
+        // Confirm there are no duplicate WAV file names.
+        var duplicateWavNames = musFiles.Select(WavFileName)
+            .GroupBy(name => name)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToList();
+        if (duplicateWavNames.Count > 0)
+        {
+            throw new InvalidOperationException($"Duplicate WAV names: {string.Join(", ", duplicateWavNames)}, Please report.");
+        }
 
         // Convert every .mus to .wav and hash the result, grouped by the folder each DAT's .mus files are in.
         var hashesByFolder = new ConcurrentDictionary<string, ConcurrentDictionary<string, ulong>>();
-        Parallel.ForEach(musFiles, _coreCountOptions, mus =>
+        await Parallel.ForEachAsync(musFiles, _coreCountOptions, async (mus, ct) =>
         {
-            // WAVs sit flat in the extraction folder, named [datFilename]_[musFilename].wav
-            string datName = Path.GetFileName(Path.GetDirectoryName(mus)!);
-            string wav = Path.Combine(extractionFolder, $"{datName}_{Path.GetFileNameWithoutExtension(mus)}.wav");
+            string wav = Path.Combine(extractionFolder, WavFileName(mus));
 
             using Process p = AudioTools.MusToWav(mus, wav)
                 ?? throw new InvalidOperationException($"Could not start sx_2002 for {mus}");
-            p.WaitForExit();
+            await p.WaitForExitAsync(ct);
             if (p.ExitCode != 0)
             {
                 throw new Exception($"sx_2002 exited with {p.ExitCode} on {mus}");
             }
 
             var folderHashes = hashesByFolder.GetOrAdd(Path.GetDirectoryName(mus)!, _ => new ConcurrentDictionary<string, ulong>());
-            folderHashes[Path.GetFileName(wav)] = XxHash64.HashToUInt64(File.ReadAllBytes(wav));
+            folderHashes[Path.GetFileName(wav)] = XxHash64.HashToUInt64(await File.ReadAllBytesAsync(wav, ct));
         });
 
         // Save one JSON per DAT folder, keyed by each WAV's file name.
@@ -109,6 +119,15 @@ internal static class SSX3SoundPack
             string json = JsonSerializer.Serialize(new Dictionary<string, ulong>(hashes), _jsonOptions);
             File.WriteAllText(Path.Combine(folder, "wav-hashes.json"), json);
         }
+    }
+
+    /// <summary>
+    /// The WAV file name for a .mus file, [datFilename]_[musFilename].wav. The DAT is the folder the .mus sits in.
+    /// </summary>
+    private static string WavFileName(string musPath)
+    {
+        string datName = Path.GetFileName(Path.GetDirectoryName(musPath)!);
+        return $"{datName}_{Path.GetFileNameWithoutExtension(musPath)}.wav";
     }
 
     /// <summary>

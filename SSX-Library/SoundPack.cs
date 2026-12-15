@@ -31,11 +31,11 @@ public static class SoundPack
     /// <remarks>
     /// Do not modify the cache folder if you plan to Rebuild the SoundPack.
     /// </remarks>
-    public static void Extract(string bigFile, string extractionFolder, string sxAudioToolsFolder, Game game)
+    public static async Task Extract(string bigFile, string extractionFolder, string sxAudioToolsFolder, Game game)
     {
         if (game == Game.SSX3)
         {
-            SSX3SoundPack.Extract(bigFile, extractionFolder, sxAudioToolsFolder);
+            await SSX3SoundPack.Extract(bigFile, extractionFolder, sxAudioToolsFolder);
         }
     }
 
