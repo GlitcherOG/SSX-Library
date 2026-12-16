@@ -45,6 +45,24 @@ internal static class Reader
         };
     }
 
+    public static short ReadInt16(this Stream stream, ByteOrder? byteOrder = null)
+    {
+        var buf = new byte[2];
+        stream.ReadExactly(buf);
+
+        if (!byteOrder.HasValue)
+        {
+            byteOrder = DefaultReadMode;
+        }
+
+        return byteOrder switch
+        {
+            ByteOrder.BigEndian => BinaryPrimitives.ReadInt16BigEndian(buf),
+            ByteOrder.LittleEndian => BinaryPrimitives.ReadInt16LittleEndian(buf),
+            _ => 0
+        };
+    }
+
     public static uint ReadUInt24(this Stream stream, ByteOrder? byteOrder = null)
     {
         var buf = new byte[3];

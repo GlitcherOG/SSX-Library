@@ -1,9 +1,10 @@
-﻿using SSXLibrary.Internal.Utilities;
+﻿using SSXLibrary.Internal.Audio;
+using SSXLibrary.Internal.Utilities;
 using System.Diagnostics;
 
 namespace SSXLibrary.FileHandlers
 {
-    public class DATAudio
+    internal class DATAudio
     {
         public void ExtractGuess(string OpenPath, string ExtractFolder, string SXDirectory, string TempDirectory)
         {
@@ -92,7 +93,7 @@ namespace SSXLibrary.FileHandlers
             Directory.Delete(TempAudioDirectory, true);
         }
 
-        public HDRHandler GenerateDATAndHDR(string[] FileOpen, string FileSave, HDRHandler hdrHandler, string SXDirectory, string TempDirectory)
+        internal HDR GenerateDATAndHDR(string[] FileOpen, string FileSave, HDR hdrHandler, string SXDirectory, string TempDirectory)
         {
             string TempAudioDirectory = TempDirectory + "/TempAudio";
 
@@ -161,15 +162,15 @@ namespace SSXLibrary.FileHandlers
                 for (int i = 0; i < HolderPaths.Count; i++)
                 {
                     var TempHolder = File.Open(HolderPaths[i], FileMode.Open);
-                    var TempHdrHeader = hdrHandler.fileHeaders[i];
+                    var TempHdrHeader = hdrHandler.FileHeaders[i];
                     TempHolder.Position = TempHolder.Length;
-                    StreamUtil.AlignBy(TempHolder, 0x100 * (hdrHandler.LongFileMode + 1));
+                    StreamUtil.AlignBy(TempHolder, 0x100 * (hdrHandler.AligmentSize + 1));
                     long FixedLength = TempHolder.Position;
                     TempHolder.Close();
-                    TempHdrHeader.OffsetInt = (int)(CurrentOffset / (0x100 * (hdrHandler.LongFileMode + 1)));
+                    TempHdrHeader.Offset = (int)(CurrentOffset / (0x100 * (hdrHandler.AligmentSize + 1)));
                     CurrentOffset += FixedLength;
 
-                    hdrHandler.fileHeaders[i] = TempHdrHeader;
+                    hdrHandler.FileHeaders[i] = TempHdrHeader;
 
                 }
 
@@ -179,7 +180,7 @@ namespace SSXLibrary.FileHandlers
                 {
                     using (Stream stream1 = File.Open(HolderPaths[i], FileMode.Open))
                     {
-                        stream.Position = (hdrHandler.fileHeaders[i].OffsetInt * 0x100) * (hdrHandler.LongFileMode + 1);
+                        stream.Position = (hdrHandler.FileHeaders[i].Offset * 0x100) * (hdrHandler.AligmentSize + 1);
 
                         StreamUtil.WriteStreamIntoStream(stream, stream1);
                     }
@@ -196,7 +197,7 @@ namespace SSXLibrary.FileHandlers
             return hdrHandler;
         }
 
-        public HDRHandler GenerateDATAndHDR3(string[] FileOpen, string FileSave, HDRHandler hdrHandler, string SXDirectory, string TempDirectory)
+        internal HDR GenerateDATAndHDR3(string[] FileOpen, string FileSave, HDR hdrHandler, string SXDirectory, string TempDirectory)
         {
             string TempAudioDirectory = TempDirectory + "/TempAudio";
 
@@ -260,15 +261,15 @@ namespace SSXLibrary.FileHandlers
                 for (int i = 0; i < HolderPaths.Count; i++)
                 {
                     var TempHolder = File.Open(HolderPaths[i], FileMode.Open);
-                    var TempHdrHeader = hdrHandler.fileHeaders[i];
+                    var TempHdrHeader = hdrHandler.FileHeaders[i];
                     TempHolder.Position = TempHolder.Length;
-                    StreamUtil.AlignBy(TempHolder, 0x100 * (hdrHandler.LongFileMode + 1));
+                    StreamUtil.AlignBy(TempHolder, 0x100 * (hdrHandler.AligmentSize + 1));
                     long FixedLength = TempHolder.Position;
                     TempHolder.Close();
-                    TempHdrHeader.OffsetInt = (int)(CurrentOffset / (0x100 * (hdrHandler.LongFileMode + 1)));
+                    TempHdrHeader.Offset = (int)(CurrentOffset / (0x100 * (hdrHandler.AligmentSize + 1)));
                     CurrentOffset += FixedLength;
 
-                    hdrHandler.fileHeaders[i] = TempHdrHeader;
+                    hdrHandler.FileHeaders[i] = TempHdrHeader;
 
                 }
 
@@ -278,7 +279,7 @@ namespace SSXLibrary.FileHandlers
                 {
                     using (Stream stream1 = File.Open(HolderPaths[i], FileMode.Open))
                     {
-                        stream.Position = (hdrHandler.fileHeaders[i].OffsetInt * 0x100) * (hdrHandler.LongFileMode + 1);
+                        stream.Position = (hdrHandler.FileHeaders[i].Offset * 0x100) * (hdrHandler.AligmentSize + 1);
 
                         StreamUtil.WriteStreamIntoStream(stream, stream1);
                     }

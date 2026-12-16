@@ -3,6 +3,7 @@ using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers
 {
+    [Obsolete("This class is obsolete. Use HDR.cs instead")]
     public class HDRHandler
     {
         public int U1; //Some Kind of ID that def has to do with languae
