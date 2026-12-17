@@ -10,7 +10,6 @@ namespace SSXLibrary.Internal.Audio;
 
 internal static class SSX3SoundPack
 {
-
     private static readonly EnumerationOptions _caseInsensitiveRecursive = new()
     {
         RecurseSubdirectories = true,
@@ -170,154 +169,95 @@ internal static class SSX3SoundPack
             File.WriteAllBytes(musPath, data);
             musFiles.Add(musPath);
         }
-
         return musFiles;
     }
 
-    /*
-    static async Task ExtractPrcoess(string DATFile, string MUSFolder, string ExtractFolder)
+    public static async Task Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder)
     {
-        await semaphore.WaitAsync();
-
-        try
+        if (!Directory.Exists(folderToBuild))
         {
-            await Task.Run(() =>
+            throw new DirectoryNotFoundException($"Folder to build not found: {folderToBuild}");
+        }
+        AudioTools.AudioToolsPath = sxAudioToolsFolder;
+        if (!AudioTools.IsAudioToolsFolderValid())
+        {
+            throw new FileNotFoundException($"sx_2002.exe not found in audio tools: {sxAudioToolsFolder}");
+        }
+        if (OperatingSystem.IsLinux() && !AudioTools.IsWineInstalled())
+        {
+            throw new Exception("Wine is not installed on your linux machine");
+        }
+
+        var cacheFolder = Path.Combine(folderToBuild, "_ssxlib_cache");
+        var headerFolder = Path.Combine(cacheFolder, "headers");
+        var dataFolder = Path.Combine(cacheFolder, "data");
+        var musicFolder = Path.Combine(cacheFolder, "music");
+        if (!Directory.Exists(cacheFolder))
+        {
+            throw new DirectoryNotFoundException($"Cache folder not found: {cacheFolder}");
+        }
+        if (!Directory.Exists(headerFolder))
+        {
+            throw new DirectoryNotFoundException($"Header folder not found: {headerFolder}");
+        }
+        if (!Directory.Exists(dataFolder))
+        {
+            throw new DirectoryNotFoundException($"Data folder not found: {dataFolder}");
+        }
+        if (!Directory.Exists(musicFolder))
+        {
+            throw new DirectoryNotFoundException($"Music folder not found: {musicFolder}");
+        }
+
+        // For each DAT folder. Check the wav-hashes.json in the mus folder.
+        // For each key in the wav-hashes, check that the wav file's hash matches.
+        // If one of them doesnt match, then add the file path to a reconvert queue
+        // and mark the DAT path as "header update needed".
+        var musFilesChanged = new List<(string WavPath, string MusPath)>();
+        var datFilesChanged = new HashSet<string>();
+        foreach (var hashFile in Directory.GetFiles(musicFolder, "wav-hashes.json", SearchOption.AllDirectories))
+        {
+            var datFolder = Path.GetDirectoryName(hashFile)!;
+            var datName = Path.GetFileName(datFolder);
+            var hashes = JsonSerializer.Deserialize<Dictionary<string, ulong>>(File.ReadAllText(hashFile))!;
+            foreach (var (wavName, expectedHash) in hashes)
             {
-                Console.WriteLine("Extracting DAT TO MUS - " + MUSFolder);
-
-                Process cmd = new();
-                cmd.StartInfo.FileName = "cmd.exe";
-                cmd.StartInfo.RedirectStandardInput = true;
-                cmd.StartInfo.RedirectStandardOutput = true;
-                cmd.StartInfo.CreateNoWindow = true;
-                cmd.StartInfo.UseShellExecute = false;
-                cmd.Start();
-
-                FileInfo f = new(MUSFolder);
-                string? drive = Path.GetPathRoot(f.FullName[..2]);
-
-                cmd.StandardInput.WriteLine(drive);
-                cmd.StandardInput.WriteLine("cd " + MUSFolder);
-
-                // MUSFolderName is the name of the folder for the extracted MUS file
-                string MUSFolderName = DATFile.Replace(".dat", "").Replace("DATFolder", "MUSFolder");
-
-                // Where the WAV files are placed
-                string ExtractMUSFolder = MUSFolderName.Replace("OriginalData\\MUSFolder", "");
-
-                Directory.CreateDirectory(MUSFolderName);
-                List<string> MUSFiles = [];
-
-                using (Stream stream = File.Open(DATFile, FileMode.Open))
+                var wavPath = Path.Combine(folderToBuild, wavName);
+                if (!File.Exists(wavPath))
                 {
-                    List<long> Offsets = [];
-
-                    while (true)
-                    {
-                        long Offset = ByteUtil.FindPosition(stream, "SCHl"u8.ToArray(), -1, -1);
-
-                        if (Offset != -1)
-                        {
-                            Offsets.Add(Offset);
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-
-                    for (int a = 0; a < Offsets.Count; a++)
-                    {
-                        stream.Position = Offsets[a];
-                        long ByteSize = 0;
-                        if (a == Offsets.Count - 1)
-                        {
-                            ByteSize = stream.Length - Offsets[a];
-                        }
-                        else
-                        {
-                            ByteSize = Offsets[a + 1] - Offsets[a];
-                        }
-                        MemoryStream StreamMemory = new MemoryStream();
-                        byte[] Data = StreamUtil.ReadBytes(stream, (int)ByteSize);
-                        StreamUtil.WriteBytes(StreamMemory, Data);
-                        string NewPath = MUSFolderName + $"\\{a:000}.mus";
-                        MUSFiles.Add(NewPath);
-                        Console.WriteLine(a.ToString() + "/" + Offsets.Count + " Creating MUS File - " + NewPath);
-                        var file = File.Create(NewPath);
-                        StreamMemory.Position = 0;
-                        StreamMemory.CopyTo(file);
-                        StreamMemory.Dispose();
-                        file.Close();
-                    }
+                    throw new FileNotFoundException($"WAV file not found: {wavPath}");
+                    // It's ok to not check for extra wav files, they'll be ignored
+                    // since they wont affect the build.
                 }
-
-                Console.WriteLine("Starting MUS TO WAV CONVERSION - " + ExtractMUSFolder);
-                Directory.CreateDirectory(ExtractMUSFolder);
-                string[] HASHText = new string[MUSFiles.Count];
-
-                //Extract to WAVs
-                for (int j = 0; j < MUSFiles.Count; j++)
+                if (XxHash64.HashToUInt64(File.ReadAllBytes(wavPath)) != expectedHash)
                 {
-                    string LoadPath = MUSFiles[j].Replace(MUSFolder, "");
-                    string ExtractPath = ExtractFolder + LoadPath.Replace(".mus", ".wav");
-
-                    Console.WriteLine(j.ToString() + "/" + MUSFiles.Count + " Starting Conversion - " + ExtractPath);
-                    cmd.StandardInput.WriteLine("sx.exe -wave -s16l_int -playlocmaincpu  \"" + MUSFiles[j] + "\" -=\"" + ExtractPath + "\"");
-                    string marker = "__DONE__";
-                    cmd.StandardInput.WriteLine($"echo {marker}");
-
-                    // Read output until the marker appears
-                    string line;
-                    while ((line = cmd.StandardOutput.ReadLine()) != null)
-                    {
-                        if (line.Trim() == marker)
-                            break;
-                    }
-
-                    //Generate HASH for WAVs and save next to MUS
-                    ulong Data = XxHash64.HashToUInt64(File.ReadAllBytes(ExtractPath));
-                    HASHText[j] = Data.ToString();
+                    // The WAV name is [datName]_[musName].wav, so the mus name is the part after the DAT name.
+                    string musName = Path.GetFileNameWithoutExtension(wavName)[(datName.Length + 1)..] + ".mus";
+                    musFilesChanged.Add((wavPath, Path.Combine(datFolder, musName)));
+                    datFilesChanged.Add(datFolder);
                 }
-
-                File.WriteAllLines(MUSFolderName + "\\WAVHashSet.Hash", HASHText);
-                Console.WriteLine("Pending Window Finish");
-                cmd.StandardInput.WriteLine("exit");
-                cmd.WaitForExit();
-            });
+            }
         }
-        finally
+
+        // Convert the WAVs that changed back to .mus files.
+        await Parallel.ForEachAsync(musFilesChanged, _coreCountOptions, async (entry, ct) =>
         {
-            semaphore.Release();
-        }
+            using Process p = AudioTools.WavToMus(entry.WavPath, entry.MusPath)
+                ?? throw new InvalidOperationException($"Could not start sx_2002 for {entry.WavPath}");
+            await p.WaitForExitAsync(ct);
+            if (p.ExitCode != 0)
+            {
+                throw new Exception($"sx_2002 exited with {p.ExitCode} on {entry.WavPath}");
+            }
+        });
+
+        
+
     }
 
+    // /*
     public static async Task FullRebuild(string MainFolder, string MainBig, string SXDirectory)
     {
-        // Validate MainBig file exists
-        if (!File.Exists(MainBig))
-        {
-            throw new FileNotFoundException($"MainBig file not found: {MainBig}");
-        }
-
-        // Validate MainFolder exists
-        if (!Directory.Exists(MainFolder))
-        {
-            throw new DirectoryNotFoundException($"MainFolder not found: {MainFolder}");
-        }
-
-        // Validate SXDirectory exists
-        if (!Directory.Exists(SXDirectory))
-        {
-            throw new DirectoryNotFoundException($"SXDirectory not found: {SXDirectory}");
-        }
-
-        // Check if sx_2002.exe exists in SXDirectory
-        string sx2002Path = Path.Combine(SXDirectory, "sx_2002.exe");
-        if (!File.Exists(sx2002Path))
-        {
-            throw new FileNotFoundException($"sx_2002.exe not found in SXDirectory: {sx2002Path}");
-        }
         Console.WriteLine("Starting Audio Rebuild");
         //Extract Mainbig to the temp folder
         string HiddenFolder = MainFolder + "\\OriginalData";
@@ -497,9 +437,7 @@ internal static class SSX3SoundPack
             semaphore.Release();
         }
     }
-    */
+    // */
 
-    public static void Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder)
-    {
-    }
+
 }
