@@ -172,6 +172,78 @@ internal static class SSX3SoundPack
         return musFiles;
     }
 
+    /// <summary>
+    /// Rebuilds a DAT from the numbered .mus files in its music folder, then updates the offsets in its header to match.
+    /// </summary>
+    /// <param name="datPath">Path to a DAT file to replace.</param>
+    /// <param name="cachePath">The _ssxlib_cache folder, containing the data, headers and music folders.</param>
+    private static void UpdateDat(string datPath, string cachePath)
+    {
+        var dataFolder = Path.Combine(cachePath, "data");
+        var headerFolder = Path.Combine(cachePath, "headers");
+        var musicFolder = Path.Combine(cachePath, "music");
+
+        // Mirror the DAT's place under the data folder, the same way SplitDatToMus does.
+        string relativePath = Path.GetRelativePath(dataFolder, datPath);
+        string musicDir = Path.Combine(musicFolder,
+            Path.GetDirectoryName(relativePath) ?? "",
+            Path.GetFileNameWithoutExtension(relativePath));
+        string headerPath = Path.Combine(headerFolder, Path.ChangeExtension(relativePath, ".hdr"));
+
+        var hdr = new HDR();
+        hdr.Load(headerPath);
+
+        // Sort by the number in the name.
+        var musPaths = Directory.GetFiles(musicDir, "*.mus")
+            .OrderBy(path => int.Parse(Path.GetFileNameWithoutExtension(path)))
+            .ToList();
+        if (musPaths.Count != hdr.FileHeaders.Count)
+        {
+            throw new InvalidDataException($"Found {musPaths.Count} .mus files for {datPath}, but its header has {hdr.FileHeaders.Count} entries.");
+        }
+
+        // Write the new DAT and header to temp files, then move them into place, so that a failure
+        // part way through leaves the original DAT and header untouched.
+        string tempDat = datPath + ".tmp";
+        string tempHdr = headerPath + ".tmp";
+        try
+        {
+            int alignment = 0x100 * (hdr.AligmentSize + 1);
+            var offsets = new List<int>();
+
+            // The block closes the DAT, so it is free to move.
+            using (Stream datStream = File.Create(tempDat))
+            {
+                foreach (string musPath in musPaths)
+                {
+                    // Each stream starts on an alignment boundary. AlignBy only moves the position,
+                    // so the gap is zero-filled when the next write goes past it.
+                    datStream.AlignBy(alignment);
+                    offsets.Add((int)(datStream.Position / alignment));
+
+                    using Stream musStream = File.OpenRead(musPath);
+                    musStream.CopyTo(datStream);
+                }
+            }
+
+            for (int i = 0; i < offsets.Count; i++)
+            {
+                var fileHeader = hdr.FileHeaders[i];
+                fileHeader.Offset = offsets[i];
+                hdr.FileHeaders[i] = fileHeader;
+            }
+            hdr.Save(tempHdr);
+
+            File.Move(tempDat, datPath, true);
+            File.Move(tempHdr, headerPath, true);
+        }
+        finally
+        {
+            File.Delete(tempDat);
+            File.Delete(tempHdr);
+        }
+    }
+
     public static async Task Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder)
     {
         if (!Directory.Exists(folderToBuild))
@@ -209,16 +281,16 @@ internal static class SSX3SoundPack
             throw new DirectoryNotFoundException($"Music folder not found: {musicFolder}");
         }
 
-        // For each DAT folder. Check the wav-hashes.json in the mus folder.
+        // For each music folder. Check the wav-hashes.json.
         // For each key in the wav-hashes, check that the wav file's hash matches.
-        // If one of them doesnt match, then add the file path to a reconvert queue
-        // and mark the DAT path as "header update needed".
-        var musFilesChanged = new List<(string WavPath, string MusPath)>();
-        var datFilesChanged = new HashSet<string>();
+        // If one of them doesnt match, then add the file path to musFilesChanged to be reconverted
+        // and add it's folder to musicFoldersChanged so that the DAT can be updated.
+        var musFilesChanged = new List<(string WavPath, string MusPath, ulong Hash)>();
+        var musicFoldersChanged = new HashSet<string>();
         foreach (var hashFile in Directory.GetFiles(musicFolder, "wav-hashes.json", SearchOption.AllDirectories))
         {
-            var datFolder = Path.GetDirectoryName(hashFile)!;
-            var datName = Path.GetFileName(datFolder);
+            var musicDir = Path.GetDirectoryName(hashFile)!;
+            var datName = Path.GetFileName(musicDir);
             var hashes = JsonSerializer.Deserialize<Dictionary<string, ulong>>(File.ReadAllText(hashFile))!;
             foreach (var (wavName, expectedHash) in hashes)
             {
@@ -229,12 +301,13 @@ internal static class SSX3SoundPack
                     // It's ok to not check for extra wav files, they'll be ignored
                     // since they wont affect the build.
                 }
-                if (XxHash64.HashToUInt64(File.ReadAllBytes(wavPath)) != expectedHash)
+                var actualHash = XxHash64.HashToUInt64(File.ReadAllBytes(wavPath));
+                if (actualHash != expectedHash)
                 {
                     // The WAV name is [datName]_[musName].wav, so the mus name is the part after the DAT name.
                     string musName = Path.GetFileNameWithoutExtension(wavName)[(datName.Length + 1)..] + ".mus";
-                    musFilesChanged.Add((wavPath, Path.Combine(datFolder, musName)));
-                    datFilesChanged.Add(datFolder);
+                    musFilesChanged.Add((wavPath, Path.Combine(musicDir, musName), actualHash));
+                    musicFoldersChanged.Add(musicDir);
                 }
             }
         }
@@ -251,193 +324,37 @@ internal static class SSX3SoundPack
             }
         });
 
-        
+        // Rebuild the DAT, header, and hash file for every DAT whose music folder changed.
+        var datFiles = Directory.GetFiles(dataFolder, "*.DAT", _caseInsensitiveRecursive);
+        foreach (var musicDir in musicFoldersChanged)
+        {
+            // Find the DAT whose music folder is musicDir, using the same naming as SplitDatToMus.
+            var datPath = datFiles.FirstOrDefault(dat =>
+                Path.Combine(musicFolder, Path.GetDirectoryName(Path.GetRelativePath(dataFolder, dat)) ?? "",
+                    Path.GetFileNameWithoutExtension(dat)) == musicDir)
+                ?? throw new FileNotFoundException($"DAT file not found for music folder: {musicDir}");
+            UpdateDat(datPath, cacheFolder);
+
+            // Save the hashes of the WAVs converted into this DAT's .mus files, so the next build sees them as current.
+            var hashFile = Path.Combine(musicDir, "wav-hashes.json");
+            var hashes = JsonSerializer.Deserialize<Dictionary<string, ulong>>(File.ReadAllText(hashFile))!;
+            foreach (var (wavPath, _, hash) in musFilesChanged.Where(c => Path.GetDirectoryName(c.MusPath) == musicDir))
+            {
+                hashes[Path.GetFileName(wavPath)] = hash;
+            }
+            File.WriteAllText(hashFile, JsonSerializer.Serialize(hashes, _jsonOptions));
+        }
+
 
     }
 
-    // /*
     public static async Task FullRebuild(string MainFolder, string MainBig, string SXDirectory)
     {
-        Console.WriteLine("Starting Audio Rebuild");
-        //Extract Mainbig to the temp folder
-        string HiddenFolder = MainFolder + "\\OriginalData";
-        string HDRFolder = HiddenFolder + "\\HDRFolder";
-        string DATFolder = HiddenFolder + "\\DATFolder";
-        string MUSFolder = HiddenFolder + "\\MUSFolder";
-
-        File.Copy(sx2002Path, MUSFolder + "/sx.exe", true);
-
-        //Get all HDR files
-        string[] HDRFiles = Directory.GetFiles(HDRFolder, "*.hdr", SearchOption.AllDirectories);
-
-        //Do a quick verify that original data hasnt been messed with
-        //Verify big file exists in DATFolder
-        //Verify Folders match between HDR, MUS and Main set of data
-
-        //Using each HDR file indivdually check each folder and there are matching wavs to confirm hash matches
-        //If not matching update with new hash and convert Wav to Mus
-        //Mark File as needing rebuild
-        //Once entire file checked if marked rebuild file into single DAT File
-        Console.WriteLine("Starting Rebuilding Each File");
-        Console.WriteLine("Using " + maxProcesses.ToString() + " Threads");
-        List<Task> tasks = new List<Task>();
-        for (int i = 0; i < HDRFiles.Length; i++)
-        {
-            tasks.Add(RebuildProcess(HDRFiles[i], MUSFolder, SXDirectory));
-        }
-
-        await Task.WhenAll(tasks);
 
         string[] BigFile = Directory.GetFiles(DATFolder, "*.big", SearchOption.AllDirectories);
 
         BIG.Create(BigType.BIG4, HDRFolder, BigFile[0], false, true);
         BIG.Create(BigType.BIG4, DATFolder, MainBig, false, true);
     }
-
-    static async Task RebuildProcess(string HDRFile, string MUSFolder, string SXDirectory)
-    {
-        await semaphore.WaitAsync();
-        try
-        {
-            await Task.Run(() =>
-            {
-                Console.WriteLine("Extracting MUS TO DAT - " + MUSFolder);
-            Process cmd = new Process();
-            cmd.StartInfo.FileName = "cmd.exe";
-            cmd.StartInfo.RedirectStandardInput = true;
-            cmd.StartInfo.RedirectStandardOutput = true;
-            cmd.StartInfo.CreateNoWindow = true;
-            cmd.StartInfo.UseShellExecute = false;
-            cmd.Start();
-
-            FileInfo f = new FileInfo(MUSFolder);
-            string drive = System.IO.Path.GetPathRoot(f.FullName.Substring(0, 2));
-
-            cmd.StandardInput.WriteLine(drive);
-            cmd.StandardInput.WriteLine("cd " + MUSFolder);
-
-
-            bool Updated = false;
-
-            string DATFile = HDRFile.Replace("HDRFolder", "DATFolder").Replace(".hdr", ".dat");
-            string HDRMusFile = HDRFile.Replace("HDRFolder", "MUSFolder").Replace(".hdr", "");
-            string MainWavFolder = HDRMusFile.Replace("OriginalData\\MUSFolder\\", "");
-
-            string[] HashFiles = Directory.GetFiles(HDRMusFile, "*.hash", SearchOption.AllDirectories);
-            string[] WAVFiles = Directory.GetFiles(MainWavFolder, "*.wav", SearchOption.AllDirectories);
-            string[] MUSFiles = Directory.GetFiles(HDRMusFile, "*.mus", SearchOption.AllDirectories);
-
-            string[] Hash = File.ReadAllLines(HashFiles[0]);
-            string[] HASHText = new string[WAVFiles.Length];
-                //May need to add alphabetaical sort for stinky linux users to ensure it doesnt die
-
-                for (int j = 0; j < WAVFiles.Length; j++)
-                {
-                    Console.WriteLine("Checking Hash " + WAVFiles[j]);
-                    //Generate HASH for WAVs and save next to MUS
-                    ulong Data = XxHash64.HashToUInt64(File.ReadAllBytes(WAVFiles[j]));
-
-                    HASHText[j] = Data.ToString();
-
-                    try
-                    {
-                        if (HASHText[j] != Hash[j])
-                        {
-                            Console.WriteLine("Rebuilding File" + WAVFiles[j]);
-                            cmd.StandardInput.WriteLine("sx.exe -ps2stream -eaxa_blk -playlocmaincpu -removeuserall \"" + WAVFiles[j] + "\" -=\"" + MUSFiles[j] + "\" -v3");
-                            string marker = "__DONE__";
-                            cmd.StandardInput.WriteLine($"echo {marker}");
-
-                            // Read output until the marker appears
-                            string line;
-                            while ((line = cmd.StandardOutput.ReadLine()) != null)
-                            {
-                                if (line.Trim() == marker)
-                                    break;
-                            }
-
-                            Updated = true;
-                        }
-                    }
-                    catch
-                    {
-                        Console.WriteLine("More Files Then Expected");
-                        break;
-                    }
-                }
-
-            //Rebuild DAT File if changed
-            if (Updated)
-            {
-                Console.WriteLine("DAT File" + HDRMusFile);
-                File.WriteAllLines(HDRMusFile + "\\WAVHashSet.Hash", HASHText);
-
-                string marker = HDRFile;
-                cmd.StandardInput.WriteLine($"echo {marker}");
-
-                // Read output until the marker appears
-                string line;
-                while ((line = cmd.StandardOutput.ReadLine()) != null)
-                {
-                    if (line.Trim() == marker)
-                        break;
-                }
-
-                long CurrentOffset = 0;
-
-                if (File.Exists(DATFile))
-                {
-                    File.Delete(DATFile);
-                }
-                while (File.Exists(DATFile))
-                {
-
-                }
-
-                using (Stream stream = File.Create(DATFile))
-                {
-                    HDRHandler hdrHandler = new HDRHandler();
-                    hdrHandler.Load(HDRFile);
-
-                    //Recalculate Offsets
-                    for (int a = 0; a < MUSFiles.Length; a++)
-                    {
-                        var TempHolder = File.Open(MUSFiles[a], FileMode.Open);
-
-                        var TempHdrHeader = hdrHandler.fileHeaders[a];
-                        TempHolder.Position = TempHolder.Length;
-
-                        StreamUtil.AlignBy(TempHolder, 0x100 * (hdrHandler.LongFileMode + 1));
-                        long FixedLength = TempHolder.Position;
-                        TempHolder.Close();
-                        TempHdrHeader.OffsetInt = (int)(CurrentOffset / (0x100 * (hdrHandler.LongFileMode + 1)));
-                        CurrentOffset += FixedLength;
-
-                        hdrHandler.fileHeaders[a] = TempHdrHeader;
-
-                        using (Stream stream1 = File.Open(MUSFiles[a], FileMode.Open))
-                        {
-                            stream.Position = (hdrHandler.fileHeaders[a].OffsetInt * 0x100) * (hdrHandler.LongFileMode + 1);
-
-                            StreamUtil.WriteStreamIntoStream(stream, stream1);
-                        }
-
-                    }
-
-                    hdrHandler.Save(HDRFile);
-                }
-            }
-            Console.WriteLine("File Check Done " + HDRFile);
-            cmd.StandardInput.Close();
-            cmd.WaitForExit();
-            });
-        }
-        finally
-        {
-            semaphore.Release();
-        }
-    }
-    // */
-
 
 }
