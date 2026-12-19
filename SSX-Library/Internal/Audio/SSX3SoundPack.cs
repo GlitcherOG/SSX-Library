@@ -60,8 +60,8 @@ internal static class SSX3SoundPack
         Directory.CreateDirectory(musicFolder);
 
         // Extract the big file to the data folder.
-        // Exract the header big into the header folder.
-        // Delete the header .big from the data folder to cleanup.
+        // Extract the header big into the header folder.
+        // Keep the header .big in the data folder, under its original name and path, so Build can create it again.
         BIGF4.Extract(bigFile, dataFolder);
         var headerBig = Directory.GetFiles(dataFolder, "*.big", _caseInsensitiveRecursive);
         if (headerBig.Length != 1)
@@ -69,7 +69,6 @@ internal static class SSX3SoundPack
             throw new Exception("More than one or no BIG header file was found in the extracted BIG file.");
         }
         BIGF4.Extract(headerBig[0], headerFolder);
-        File.Delete(headerBig[0]);
 
         // Split every DAT into .mus files.
         var dataFiles = Directory.GetFiles(dataFolder, "*.DAT", _caseInsensitiveRecursive);
@@ -345,16 +344,44 @@ internal static class SSX3SoundPack
             File.WriteAllText(hashFile, JsonSerializer.Serialize(hashes, _jsonOptions));
         }
 
+        // Find the header BIG that Extract kept in the data folder. Its name and path are the ones from the original BIG.
+        var headerBig = Directory.GetFiles(dataFolder, "*.big", _caseInsensitiveRecursive);
+        if (headerBig.Length != 1)
+        {
+            throw new FileNotFoundException($"Expected exactly one header BIG in the data folder, found {headerBig.Length}.");
+        }
+        string headerBigRelativePath = Path.GetRelativePath(dataFolder, headerBig[0]);
 
+        // Archive the cache back into the final BIG. The data files are copied into a temp folder. The header BIG
+        // is then created again from the headers folder, under the same name and path, replacing the copy from the
+        // data folder. The temp folder is archived to bigFileOutput.
+        string tempFolder = Path.Combine(Path.GetTempPath(), $"ssxlib-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(tempFolder);
+            CopyDirectory(dataFolder, tempFolder);
+            BIGF4.Create(BigType.BIG4, headerFolder, Path.Combine(tempFolder, headerBigRelativePath), false, true);
+            BIGF4.Create(BigType.BIG4, tempFolder, bigFileOutput, false, true);
+        }
+        finally
+        {
+            if (Directory.Exists(tempFolder))
+            {
+                Directory.Delete(tempFolder, true);
+            }
+        }
     }
 
-    public static async Task FullRebuild(string MainFolder, string MainBig, string SXDirectory)
+    private static void CopyDirectory(string sourceDir, string destinationDir)
     {
-
-        string[] BigFile = Directory.GetFiles(DATFolder, "*.big", SearchOption.AllDirectories);
-
-        BIG.Create(BigType.BIG4, HDRFolder, BigFile[0], false, true);
-        BIG.Create(BigType.BIG4, DATFolder, MainBig, false, true);
+        Directory.CreateDirectory(destinationDir);
+        foreach (var file in Directory.GetFiles(sourceDir))
+        {
+            File.Copy(file, Path.Combine(destinationDir, Path.GetFileName(file)));
+        }
+        foreach (var subDir in Directory.GetDirectories(sourceDir))
+        {
+            CopyDirectory(subDir, Path.Combine(destinationDir, Path.GetFileName(subDir)));
+        }
     }
-
 }

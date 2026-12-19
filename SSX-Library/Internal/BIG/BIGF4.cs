@@ -221,7 +221,7 @@ internal static class BIGF4
         // Set file size
         long fileSize = bigStream.Seek(0, SeekOrigin.End);
         bigStream.Position = fileSizePosition;
-        bigStream.WriteUInt32((uint)fileSize, ByteOrder.BigEndian);
+        bigStream.WriteUInt32((uint)fileSize, ByteOrder.LittleEndian);
     }
 
     private struct BIGF4Header

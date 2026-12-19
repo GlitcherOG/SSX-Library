@@ -45,11 +45,11 @@ public static class SoundPack
     /// <param name="folderToBuild">The folder containing the wav files and the cache</param>
     /// <param name="bigFileOutput">Path where to place the created BIG file</param>
     /// <param name="sxAudioToolsFolder">Folder to the SSX Audio Tools</param>
-    public static void Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder, Game game)
+    public static async Task Build(string folderToBuild, string bigFileOutput, string sxAudioToolsFolder, Game game)
     {
         if (game == Game.SSX3)
         {
-            SSX3SoundPack.Build(folderToBuild, bigFileOutput, sxAudioToolsFolder);
+            await SSX3SoundPack.Build(folderToBuild, bigFileOutput, sxAudioToolsFolder);
         }
     }
 }
