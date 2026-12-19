@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using SSXLibrary.Internal.Utilities;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models
 {
@@ -42,7 +43,7 @@ namespace SSXLibrary.FileHandlers.Models
 
                 stream.Position = 0;
 
-                string Name = StreamUtil.ReadString(stream, 4);
+                string Name = stream.ReadAsciiWithLength(4, true);
 
                 if(Name.ToLower() == "xDFP".ToLower())
                 {

@@ -1,6 +1,7 @@
 ﻿using SSXLibrary.Internal.Utilities;
 using SSXLibrary.Internal;
 using System.Numerics;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.SSX3
 {
@@ -138,7 +139,7 @@ namespace SSXLibrary.FileHandlers.SSX3
                     var NewFontTable = new FontTable();
                     NewFontTable.U0 = StreamUtil.ReadUInt32(stream);
                     NewFontTable.U1  =StreamUtil.ReadUInt32(stream);
-                    NewFontTable.Name = StreamUtil.ReadString(stream, 8);
+                    NewFontTable.Name = stream.ReadAsciiWithLength(8, true);
                     FontTables.Add(NewFontTable);
                 }
 

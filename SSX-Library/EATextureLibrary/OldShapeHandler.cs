@@ -32,7 +32,7 @@ namespace SSXLibrary.EATextureLibrary
             ShapeImages = new List<ShapeImage>();
             using (Stream stream = File.Open(path, FileMode.Open))
             {
-                MagicWord = StreamUtil.ReadString(stream, 4);
+                MagicWord = stream.ReadAsciiWithLength(4, true);
 
                 var Type = OldSignatureCheck(MagicWord);
 
@@ -49,13 +49,13 @@ namespace SSXLibrary.EATextureLibrary
 
                     ImageCount = StreamUtil.ReadUInt32(stream, GCFile);
 
-                    Format = StreamUtil.ReadString(stream, 4);
+                    Format = stream.ReadAsciiWithLength(4, true);
 
                     for (int i = 0; i < ImageCount; i++)
                     {
                         ShapeImage tempImage = new ShapeImage();
 
-                        tempImage.Shortname = StreamUtil.ReadString(stream, 4);
+                        tempImage.Shortname = stream.ReadAsciiWithLength(4, true);
 
                         tempImage.Offset = StreamUtil.ReadUInt32(stream, GCFile);
 
@@ -99,7 +99,7 @@ namespace SSXLibrary.EATextureLibrary
 
                     if (stream.Position != ShapeImages[0].Offset)
                     {
-                        EndingString = StreamUtil.ReadString(stream, 8, true);
+                        EndingString = stream.ReadAsciiWithLength(8, true);
                     }
                     else
                     {
@@ -148,7 +148,7 @@ namespace SSXLibrary.EATextureLibrary
                 {
                     var shape = new ShapeHeader();
 
-                    string TestEnd = StreamUtil.ReadString(stream, 8);
+                    string TestEnd = stream.ReadAsciiWithLength(8, true);
                     stream.Position -= 8;
                     if (TestEnd == EndingString)
                     {
@@ -208,7 +208,7 @@ namespace SSXLibrary.EATextureLibrary
 
                         shape.Matrix = StreamUtil.ReadBytes(stream, shape.Width * 8);
 
-                        StreamUtil.AlignBy16(stream);
+                        stream.AlignBy16();
                     }
                     else
                     {
@@ -413,7 +413,7 @@ namespace SSXLibrary.EATextureLibrary
 
             StreamUtil.WriteString(stream, "Buy ERTS", 8);
 
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             for (int i = 0; i < ShapeImages.Count; i++)
             {
@@ -426,7 +426,7 @@ namespace SSXLibrary.EATextureLibrary
 
                 StreamUtil.WriteBytes(stream, TempMatrix);
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
             }
 
             //Go back and write headers idiot
@@ -590,14 +590,14 @@ namespace SSXLibrary.EATextureLibrary
             StreamUtil.WriteBytes(stream, Matrix);
 
             //Might not be needed
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             if (shapeImage.MatrixType == MatrixType.FourBit || shapeImage.MatrixType == MatrixType.EightBit || shapeImage.MatrixType == MatrixType.EightBitCompressed || shapeImage.MatrixType == MatrixType.EightBitXbox)
             {
                 //Generate Colour Table Matrix
                 WriteColourTable(stream, shapeImage);
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
             }
 
             if (shapeImage.MatrixType == MatrixType.EightBitGC)
@@ -605,7 +605,7 @@ namespace SSXLibrary.EATextureLibrary
                 //Generate Colour Table Matrix
                 WriteColourTableGC(stream, shapeImage);
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
             }
 
             //Write Metal Alpha

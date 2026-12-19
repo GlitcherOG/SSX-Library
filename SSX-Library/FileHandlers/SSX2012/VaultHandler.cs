@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.SSX2012
 {
@@ -26,17 +27,17 @@ namespace SSXLibrary.FileHandlers.SSX2012
             using (Stream stream = File.Open(path, FileMode.Open))
             {
                 versChunk = new VersChunk();
-                versChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                versChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 versChunk.Size = StreamUtil.ReadUInt32(stream, true);
                 versChunk.Data = StreamUtil.ReadBytes(stream, 8);
 
                 strNChunk = new StrNChunk();
-                strNChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                strNChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 strNChunk.Size = StreamUtil.ReadUInt32(stream, true);
                 strNChunk.Data = StreamUtil.ReadBytes(stream, 8);
 
                 depNChunk = new DepNChunk();
-                depNChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                depNChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 depNChunk.Size = StreamUtil.ReadUInt32(stream, true);
                 depNChunk.FileCount = StreamUtil.ReadUInt32(stream, true);
                 depNChunk.FileHash = new List<int>();
@@ -50,14 +51,14 @@ namespace SSXLibrary.FileHandlers.SSX2012
                 depNChunk.FileName = new List<string>();
                 for (int i = 0; i < depNChunk.FileCount; i++)
                 {
-                    depNChunk.FileName.Add(StreamUtil.ReadString(stream, depNChunk.StringSize));
+                    depNChunk.FileName.Add(stream.ReadAsciiWithLength(depNChunk.StringSize, true));
                 }
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
 
                 datNChunk = new DatNChunk();
                 datNChunk.ChunkOffset = (int)stream.Position;
-                datNChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                datNChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 datNChunk.Size = StreamUtil.ReadUInt32(stream, true);
 
                 stream.Position += datNChunk.Size - 8;
@@ -72,7 +73,7 @@ namespace SSXLibrary.FileHandlers.SSX2012
 
                 expNChunk = new ExpNChunk();
 
-                expNChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                expNChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 expNChunk.Size = StreamUtil.ReadUInt32(stream, true);
                 expNChunk.Count = StreamUtil.ReadUInt32(stream, true);
                 expNChunk.ExpNStructs = new List<ExpNStruct>();
@@ -144,10 +145,10 @@ namespace SSXLibrary.FileHandlers.SSX2012
                     expNChunk.ExpNStructs.Add(NewStruct);
                 }
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
 
                 ptrNChunk = new PtrNChunk();
-                ptrNChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                ptrNChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 ptrNChunk.Size = StreamUtil.ReadUInt32(stream, true);
                 ptrNChunk.PtrNStructs = new List<PtrNStruct>();
                 while (true)
@@ -167,10 +168,10 @@ namespace SSXLibrary.FileHandlers.SSX2012
                     }
                 }
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
 
                 endCChunk = new EndCChunk();
-                endCChunk.MagicHeader = StreamUtil.ReadString(stream, 4);
+                endCChunk.MagicHeader = stream.ReadAsciiWithLength(4, true);
                 ptrNChunk.Size = StreamUtil.ReadUInt32(stream, true);
 
                 //EndC Magic 4 Bytes

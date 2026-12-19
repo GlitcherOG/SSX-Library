@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.SSX2012
 {
@@ -50,7 +51,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
         {
             using (Stream stream = File.Open(path, FileMode.Open))
             {
-                Magic = StreamUtil.ReadString(stream, 4);
+                Magic = stream.ReadAsciiWithLength(4, true);
                 U0 = StreamUtil.ReadUInt32(stream, true);
                 U1 = StreamUtil.ReadUInt32(stream, true);
                 U2 = StreamUtil.ReadUInt32(stream, true);
@@ -71,7 +72,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                 {
                     ReadTag(stream, "VFMT");
                     int len = StreamUtil.ReadUInt32(stream, true);
-                    vfmtStrings.Add(StreamUtil.ReadString(stream, len + 1));
+                    vfmtStrings.Add(stream.ReadAsciiWithLength(len + 1, true));
                 }
                 attributes = ParseVfmt(vfmtStrings[0]);
 
@@ -107,7 +108,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
 
         private static string ReadTag(Stream stream, string expect = null)
         {
-            string tag = StreamUtil.ReadString(stream, 4);
+            string tag = stream.ReadAsciiWithLength(4, true);
             if (expect != null && tag != expect)
             {
                 throw new InvalidDataException($"expected '{expect}' chunk tag, got '{tag}'");
@@ -117,7 +118,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
 
         private static bool PeekTagIs(Stream stream, string expect)
         {
-            string tag = StreamUtil.ReadString(stream, 4);
+            string tag = stream.ReadAsciiWithLength(4, true);
             stream.Position -= 4;
             return tag == expect;
         }
@@ -155,7 +156,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                 U0 = StreamUtil.ReadUInt8(stream),
                 U1 = StreamUtil.ReadUInt32(stream, true),
                 IndexCount = StreamUtil.ReadUInt32(stream, true),
-                IndexMode = StreamUtil.ReadString(stream, 4),
+                IndexMode = stream.ReadAsciiWithLength(4, true),
             };
 
             indx.Indexs = new List<int>(indx.IndexCount);
@@ -212,10 +213,10 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
             StreamUtil.ReadUInt32(stream, true);
 
             ReadTag(stream, "GEOM");
-            mesh.Version = StreamUtil.ReadString(stream, 4); // "GEO3" or "GEO4"
+            mesh.Version = stream.ReadAsciiWithLength(4, true); // "GEO3" or "GEO4"
 
             int nameLen = StreamUtil.ReadUInt32(stream, true);
-            mesh.Name = StreamUtil.ReadString(stream, nameLen + 1);
+            mesh.Name = stream.ReadAsciiWithLength(nameLen + 1, true);
 
             mesh.BboxMin = StreamUtil.ReadVector3(stream, true);
             mesh.BboxMax = StreamUtil.ReadVector3(stream, true);

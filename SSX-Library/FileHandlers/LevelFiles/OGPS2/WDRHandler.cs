@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
 {
@@ -56,7 +57,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                         NewHeader.ModelOffsets.Add(StreamUtil.ReadUInt32(stream));
                     }
 
-                    StreamUtil.AlignBy16(stream);
+                    stream.AlignBy16();
 
                     NewHeader.models = new List<Model>();
 
@@ -104,7 +105,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                                 TempModelData.Tristrip.Add(StreamUtil.ReadUInt16(stream) / 3);
                             }
 
-                            StreamUtil.AlignBy16(stream);
+                            stream.AlignBy16();
 
                             stream.Position += 64;
 
@@ -116,7 +117,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                                 uv.Y = StreamUtil.ReadInt16(stream) / 4096f;
                                 TempModelData.UV.Add(uv);
                             }
-                            StreamUtil.AlignBy16(stream);
+                            stream.AlignBy16();
 
                             stream.Position += 48;
                             TempModelData.Normals = new List<Vector3>();
@@ -129,7 +130,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                                 normal.Z = StreamUtil.ReadInt16(stream) / 32768f;
                                 TempModelData.Normals.Add(normal);
                             }
-                            StreamUtil.AlignBy16(stream);
+                            stream.AlignBy16();
 
                             stream.Position += 16;
                             TempModelData.Vertex = new List<Vector3>();
@@ -142,7 +143,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                                 TempModelData.Vertex.Add(vertex);
                             }
 
-                            StreamUtil.AlignBy16(stream);
+                            stream.AlignBy16();
 
                             stream.Position += 16;
 
@@ -181,7 +182,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                                         matrixData.uStruct0s.Add(UStruct0);
                                     }
 
-                                    StreamUtil.AlignBy16(stream);
+                                    stream.AlignBy16();
 
                                     for (int c = 0; c < matrixData.uStruct0s.Count; c++)
                                     {

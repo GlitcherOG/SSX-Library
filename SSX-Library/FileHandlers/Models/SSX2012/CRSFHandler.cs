@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.SSX2012
 {
@@ -25,13 +26,13 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
         {
             using (Stream stream = File.Open(path, FileMode.Open))
             {
-                Magic = StreamUtil.ReadString(stream, 4);
+                Magic = stream.ReadAsciiWithLength(4, true);
                 U1 = StreamUtil.ReadUInt32(stream);
                 U2 = StreamUtil.ReadUInt32(stream);
                 U3 = StreamUtil.ReadUInt32(stream);
 
                 weitStruct = new WEITStruct();
-                weitStruct.WEITMagic = StreamUtil.ReadString(stream, 4);
+                weitStruct.WEITMagic = stream.ReadAsciiWithLength(4, true);
                 weitStruct.U0 = StreamUtil.ReadUInt32(stream, true);
                 weitStruct.U1 = StreamUtil.ReadUInt32(stream, true);
                 weitStruct.U2 = StreamUtil.ReadUInt32(stream, true);
@@ -65,7 +66,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                 }
 
                 skelStruct = new SkelStruct();
-                skelStruct.SkelMagic = StreamUtil.ReadString(stream, 4);
+                skelStruct.SkelMagic = stream.ReadAsciiWithLength(4, true);
                 skelStruct.U0 = StreamUtil.ReadUInt32(stream, true);
                 skelStruct.U1 = StreamUtil.ReadUInt32(stream, true);
                 skelStruct.U2 = StreamUtil.ReadUInt32(stream, true);
@@ -77,7 +78,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                     BoneData boneData = new BoneData();
 
                     boneData.BoneNameSize = StreamUtil.ReadUInt32(stream, true);
-                    boneData.BoneName = StreamUtil.ReadString(stream, boneData.BoneNameSize + 1, true);
+                    boneData.BoneName = stream.ReadAsciiWithLength(boneData.BoneNameSize + 1, true);
 
                     skelStruct.boneDatas.Add(boneData);
                 }
@@ -91,15 +92,15 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                     skelStruct.boneDatas[i] = boneData;
                 }
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
 
-                string Test = StreamUtil.ReadString(stream, 4);
+                string Test = stream.ReadAsciiWithLength(4, true);
                 if(Test=="FPOF")
                 {
                     stream.Position -= 4;
                     fpofStruct = new FPOFStruct();
 
-                    fpofStruct.FPOFMagic = StreamUtil.ReadString(stream, 4);
+                    fpofStruct.FPOFMagic = stream.ReadAsciiWithLength(4, true);
 
                     fpofStruct.U0 = StreamUtil.ReadUInt32(stream, true);
                     fpofStruct.U1 = StreamUtil.ReadUInt32(stream, true);
@@ -113,7 +114,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                         var NewFaceBone = new FaceBone();
 
                         NewFaceBone.NameCount = StreamUtil.ReadUInt32(stream, true);
-                        NewFaceBone.Name = StreamUtil.ReadString(stream, NewFaceBone.NameCount+1);
+                        NewFaceBone.Name = stream.ReadAsciiWithLength(NewFaceBone.NameCount+1, true);
                         NewFaceBone.U0 = StreamUtil.ReadFloat(stream, true);
                         NewFaceBone.U1 = StreamUtil.ReadFloat(stream, true);
                         NewFaceBone.U2 = StreamUtil.ReadFloat(stream, true);
@@ -128,7 +129,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                     stream.Position -= 4;
                     sgrfStruct = new SGRFStruct();
 
-                    sgrfStruct.Magic = StreamUtil.ReadString(stream, 4);
+                    sgrfStruct.Magic = stream.ReadAsciiWithLength(4, true);
                     sgrfStruct.U0 = StreamUtil.ReadUInt32(stream, true);
                     sgrfStruct.Size = StreamUtil.ReadUInt32(stream, true);
 
@@ -139,10 +140,10 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
 
                         TempSGNode.U0 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.NodeSize = StreamUtil.ReadUInt32(stream, true);
-                        TempSGNode.NodeType = StreamUtil.ReadString(stream, TempSGNode.NodeSize +1);
+                        TempSGNode.NodeType = stream.ReadAsciiWithLength(TempSGNode.NodeSize +1, true);
                         TempSGNode.U1 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.NameSize = StreamUtil.ReadUInt32(stream, true);
-                        TempSGNode.Name = StreamUtil.ReadString(stream, TempSGNode.NameSize + 1);
+                        TempSGNode.Name = stream.ReadAsciiWithLength(TempSGNode.NameSize + 1, true);
                         TempSGNode.U11 = StreamUtil.ReadUInt16(stream, true);
                         TempSGNode.U2 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.U3 = StreamUtil.ReadUInt32(stream, true);
@@ -157,10 +158,10 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
 
                         TempSGNode.U0 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.NodeSize = StreamUtil.ReadUInt32(stream, true);
-                        TempSGNode.NodeType = StreamUtil.ReadString(stream, TempSGNode.NodeSize + 1);
+                        TempSGNode.NodeType = stream.ReadAsciiWithLength(TempSGNode.NodeSize + 1, true);
                         TempSGNode.U1 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.NameSize = StreamUtil.ReadUInt32(stream, true);
-                        TempSGNode.Name = StreamUtil.ReadString(stream, TempSGNode.NameSize + 1);
+                        TempSGNode.Name = stream.ReadAsciiWithLength(TempSGNode.NameSize + 1, true);
                         TempSGNode.U11 = StreamUtil.ReadInt8(stream);
                         TempSGNode.U2 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.U3 = StreamUtil.ReadUInt32(stream, true);
@@ -176,7 +177,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                             TempTransformData.Type = StreamUtil.ReadUInt32(stream, true);
                             TempTransformData.U0 = StreamUtil.ReadUInt32(stream, true);
                             TempTransformData.TransformNameSize = StreamUtil.ReadUInt32(stream, true);
-                            TempTransformData.TransformName = StreamUtil.ReadString(stream, TempTransformData.TransformNameSize + 1);
+                            TempTransformData.TransformName = stream.ReadAsciiWithLength(TempTransformData.TransformNameSize + 1, true);
                             TempTransformData.X = StreamUtil.ReadFloat(stream, true);
                             TempTransformData.Y = StreamUtil.ReadFloat(stream, true);
                             TempTransformData.Z = StreamUtil.ReadFloat(stream, true);
@@ -200,10 +201,10 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
 
                         TempSGNode.U0 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.NodeSize = StreamUtil.ReadUInt32(stream, true);
-                        TempSGNode.NodeType = StreamUtil.ReadString(stream, TempSGNode.NodeSize + 1);
+                        TempSGNode.NodeType = stream.ReadAsciiWithLength(TempSGNode.NodeSize + 1, true);
                         TempSGNode.U1 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.NameSize = StreamUtil.ReadUInt32(stream, true);
-                        TempSGNode.Name = StreamUtil.ReadString(stream, TempSGNode.NameSize + 1);
+                        TempSGNode.Name = stream.ReadAsciiWithLength(TempSGNode.NameSize + 1, true);
                         TempSGNode.U11 = StreamUtil.ReadInt8(stream);
                         TempSGNode.U2 = StreamUtil.ReadUInt32(stream, true);
                         TempSGNode.U3 = StreamUtil.ReadUInt32(stream, true);
@@ -219,7 +220,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX2012
                             TempTransformData.Type = StreamUtil.ReadUInt32(stream, true);
                             TempTransformData.U0 = StreamUtil.ReadUInt32(stream, true);
                             TempTransformData.TransformNameSize = StreamUtil.ReadUInt32(stream, true);
-                            TempTransformData.TransformName = StreamUtil.ReadString(stream, TempTransformData.TransformNameSize + 1);
+                            TempTransformData.TransformName = stream.ReadAsciiWithLength(TempTransformData.TransformNameSize + 1, true);
                             TempTransformData.X = StreamUtil.ReadFloat(stream, true);
                             TempTransformData.Y = StreamUtil.ReadFloat(stream, true);
                             TempTransformData.Z = StreamUtil.ReadFloat(stream, true);

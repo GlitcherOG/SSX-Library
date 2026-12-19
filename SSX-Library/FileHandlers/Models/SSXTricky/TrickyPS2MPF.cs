@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SSXLibrary.Internal.Utilities;
 using System.Numerics;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.Tricky
 {
@@ -31,7 +32,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 {
                     MPFModelHeader modelHeader = new MPFModelHeader();
 
-                    modelHeader.FileName = StreamUtil.ReadString(stream, 16);
+                    modelHeader.FileName = stream.ReadAsciiWithLength(16, true);
                     modelHeader.DataOffset = StreamUtil.ReadUInt32(stream);
                     modelHeader.EntrySize = StreamUtil.ReadUInt32(stream);
                     modelHeader.BoneDataOffset = StreamUtil.ReadUInt32(stream); //2
@@ -79,11 +80,11 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 for (int a = 0; a < Model.MaterialCount; a++)
                 {
                     var TempMat = new MaterialData();
-                    TempMat.MainTexture = StreamUtil.ReadString(streamMatrix, 4);
+                    TempMat.MainTexture = streamMatrix.ReadAsciiWithLength(4, true);
                     if(streamMatrix.ReadByte()!=0x00)
                     {
                         streamMatrix.Position -= 1;
-                        TempMat.Texture1 = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.Texture1 = streamMatrix.ReadAsciiWithLength(4, true);
                     }
                     else
                     {
@@ -94,7 +95,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                     if (streamMatrix.ReadByte() != 0x00)
                     {
                         streamMatrix.Position -= 1;
-                        TempMat.Texture2 = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.Texture2 = streamMatrix.ReadAsciiWithLength(4, true);
                     }
                     else
                     {
@@ -105,7 +106,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                     if (streamMatrix.ReadByte() != 0x00)
                     {
                         streamMatrix.Position -= 1;
-                        TempMat.Texture3 = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.Texture3 = streamMatrix.ReadAsciiWithLength(4, true);
                     }
                     else
                     {
@@ -116,7 +117,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                     if (streamMatrix.ReadByte() != 0x00)
                     {
                         streamMatrix.Position -= 1;
-                        TempMat.Texture4 = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.Texture4 = streamMatrix.ReadAsciiWithLength(4, true);
                     }
                     else
                     {
@@ -135,7 +136,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 for (int a = 0; a < Model.BoneDataCount; a++)
                 {
                     var TempBoneData = new BoneData();
-                    TempBoneData.BoneName = StreamUtil.ReadString(streamMatrix, 16);
+                    TempBoneData.BoneName = streamMatrix.ReadAsciiWithLength(16, true);
                     TempBoneData.ParentFileID = StreamUtil.ReadInt16(streamMatrix);
                     TempBoneData.ParentBone = StreamUtil.ReadInt16(streamMatrix);
                     TempBoneData.Unknown2 = StreamUtil.ReadInt16(streamMatrix);
@@ -309,7 +310,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         uv.W = StreamUtil.ReadInt16(streamMatrix); //Weight Assigment
                                         UVs.Add(uv);
                                     }
-                                    StreamUtil.AlignBy16(streamMatrix);
+                                    streamMatrix.AlignBy16();
                                 }
                                 ModelData.uv = UVs;
 
@@ -326,7 +327,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         normal.Z = StreamUtil.ReadInt16(streamMatrix) / 32768f;
                                         Normals.Add(normal);
                                     }
-                                    StreamUtil.AlignBy16(streamMatrix);
+                                    streamMatrix.AlignBy16();
                                 }
                                 ModelData.uvNormals = Normals;
 
@@ -346,7 +347,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                             vertex.Z = StreamUtil.ReadFloat(streamMatrix);
                                             vertices.Add(vertex);
                                         }
-                                        StreamUtil.AlignBy16(streamMatrix);
+                                        streamMatrix.AlignBy16();
                                     }
                                     else
                                     {
@@ -360,7 +361,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                             ModelData.Weights.Add(StreamUtil.ReadUInt32(streamMatrix));
                                             vertices.Add(vertex);
                                         }
-                                        StreamUtil.AlignBy16(streamMatrix);
+                                        streamMatrix.AlignBy16();
                                     }
                                 }
                                 ModelData.vertices = vertices;
@@ -388,7 +389,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         TempPoint.Z = (StreamUtil.ReadInt8(streamMatrix) / MorphScale);
                                         TempMorphKey.morphData.Add(TempPoint);
                                     }
-                                    StreamUtil.AlignBy16(streamMatrix);
+                                    streamMatrix.AlignBy16();
 
                                     streamMatrix.Position += 16;
 
@@ -697,7 +698,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 }
 
                 ModelStream.Position += MathOffset;
-                StreamUtil.AlignBy16(ModelStream);
+                ModelStream.AlignBy16();
                 ModelStream.Position -= 1;
                 StreamUtil.WriteUInt8(ModelStream, 0);
 
@@ -724,7 +725,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                 int RowCountPos = (int)ModelStream.Position;
                                 ModelStream.Position += 3;
                                 StreamUtil.WriteInt32(ModelStream, 16);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();
 
                                 StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80 });
                                 StreamUtil.WriteUInt8(ModelStream, TempStaticMesh.Strips.Count + 2);
@@ -750,7 +751,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                 for (int e = 0; e < TempStaticMesh.Strips.Count; e++)
                                 {
                                     StreamUtil.WriteInt32(ModelStream, TempStaticMesh.Strips[e]);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
                                 }
 
                                 //Go back and write rowcount
@@ -763,7 +764,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                 RowCountPos = (int)ModelStream.Position;
                                 ModelStream.Position += 3;
                                 StreamUtil.WriteInt32(ModelStream, 16);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();
 
                                 //Write UV
                                 ModelStream.Position += 7;
@@ -787,7 +788,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.uv[e].Z));
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.uv[e].W));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     //Write Normals
                                     ModelStream.Position += 7;
@@ -808,7 +809,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.uvNormals[e].Y * 32768f));
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.uvNormals[e].Z * 32768f));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     //Write Vertex Count
                                     ModelStream.Position += 7;
@@ -829,7 +830,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         StreamUtil.WriteFloat32(ModelStream, (TempStaticMesh.vertices[e].Y));
                                         StreamUtil.WriteFloat32(ModelStream, (TempStaticMesh.vertices[e].Z));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     //Go back and write row count
                                     TempPos = (int)ModelStream.Position;
@@ -847,7 +848,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                     {
                                         StreamUtil.WriteInt32(ModelStream, 0x60);
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     if (TempMeshGroup.GroupType != 256)
                                     {
@@ -900,7 +901,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         StreamUtil.WriteFloat32(ModelStream, (TempStaticMesh.vertices[e].Z));
                                         StreamUtil.WriteInt32(ModelStream, (TempStaticMesh.Weights[e]));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     //Go back and write row count
                                     TempPos = (int)ModelStream.Position;
@@ -926,7 +927,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                     int RowCountPos = (int)ModelStream.Position;
                                     ModelStream.Position += 3;
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0xB6, 0x80 });
                                     StreamUtil.WriteUInt8(ModelStream, TempMorphList.morphData.Count);
@@ -938,7 +939,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                         StreamUtil.WriteUInt8(ModelStream, (int)(TempMorphList.morphData[d].Y * MorphScale));
                                         StreamUtil.WriteUInt8(ModelStream, (int)(TempMorphList.morphData[d].Z * MorphScale));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x14 });
 
@@ -954,16 +955,16 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                 {
                                     StreamUtil.WriteInt24(ModelStream, 1);
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     ModelStream.Position += 4;
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x01, 0x01, 0x00, 0x01 });
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
 
                                     StreamUtil.WriteInt24(ModelStream, 1);
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     ModelStream.Position += 12;
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x01, 0x01, 0x00, 0x01 });
@@ -985,10 +986,10 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                 //Write End of Meshdata
                                 StreamUtil.WriteInt24(ModelStream, 1);
                                 StreamUtil.WriteInt32(ModelStream, 96);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();
 
                                 StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x01 });
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();
                                 ModelStream.Position -= 1;
                                 StreamUtil.WriteUInt8(ModelStream, 0);
 
@@ -996,7 +997,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                                 {
                                     StreamUtil.WriteInt24(ModelStream, 1);
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();
 
                                     ModelStream.Position += 12;
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x01, 0x01, 0x00, 0x01 });
