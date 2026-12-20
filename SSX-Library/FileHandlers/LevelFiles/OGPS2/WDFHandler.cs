@@ -238,7 +238,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                             TempUnknown.U18 = StreamUtil.ReadFloat(stream);
                             TempUnknown.U19 = StreamUtil.ReadUInt32(stream);
                             TempUnknown.U20 = StreamUtil.ReadFloat(stream);
-                            TempUnknown.U21 = StreamUtil.ReadFloat(stream);
+                            TempUnknown.U21 = StreamUtil.ReadUInt32(stream);
 
                             wdfChunk.Lights.Add(TempUnknown);
                         }
@@ -613,7 +613,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
 
             public int U19;
             public float U20;
-            public float U21;
+            public int U21;
         }
 
         public struct SplineSegment

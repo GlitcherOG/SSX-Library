@@ -12,9 +12,8 @@ namespace SSXLibrary.JsonFiles
     public class SSXOGLevelInterface
     {
         //Missing
-        //unknownStruct0s
-        //unknownStruct1s
-        //Lights
+        //unknownStruct0s (Spatial index built from the chunk data, not needed for extraction)
+        //unknownStruct1s (Spatial index built from the chunk data, not needed for extraction)
         public void ExtractOGLevelFiles(string LoadPath, string ExtractPath)
         {
             WDXHandler wdxHandler = new WDXHandler();
@@ -430,6 +429,76 @@ namespace SSXLibrary.JsonFiles
 
 
             splinesJsonHandler.CreateJson(ExtractPath + "\\Splines.json", true);
+
+            #region Lights
+            LightsJsonHandler lightsJsonHandler = new LightsJsonHandler();
+            int LightID = 0;
+            for (int y = 0; y < wdfHandler.WDFChunks.GetLength(1); y++)
+            {
+                for (int x = 0; x < wdfHandler.WDFChunks.GetLength(0); x++)
+                {
+                    var TempChunk = wdfHandler.WDFChunks[x, y];
+                    if (TempChunk.Lights == null)
+                    {
+                        continue;
+                    }
+
+                    for (int i = 0; i < TempChunk.Lights.Count; i++)
+                    {
+                        var Light = TempChunk.Lights[i];
+                        var NewLight = new LightsJsonHandler.LightJson();
+
+                        NewLight.LightName = "Light " + LightID;
+                        NewLight.U0 = Light.U0;
+                        NewLight.U1 = Light.U1;
+                        NewLight.U2 = Light.U2;
+                        NewLight.U3 = Light.U3;
+                        NewLight.U4 = Light.U4;
+                        NewLight.U5 = Light.U5;
+                        NewLight.U6 = Light.U6;
+                        NewLight.U7 = Light.U7;
+                        NewLight.U8 = Light.U8;
+                        NewLight.U9 = Light.U9;
+                        NewLight.U10 = Light.U10;
+                        NewLight.U11 = Light.U11;
+                        NewLight.U12 = Light.U12;
+                        NewLight.U13 = Light.U13;
+                        NewLight.U14 = Light.U14;
+                        NewLight.U15 = Light.U15;
+                        NewLight.U16 = Light.U16;
+                        NewLight.U17 = Light.U17;
+                        NewLight.U18 = Light.U18;
+                        NewLight.U19 = Light.U19;
+                        NewLight.U20 = Light.U20;
+                        NewLight.U21 = Light.U21;
+
+                        lightsJsonHandler.Lights.Add(NewLight);
+                        LightID++;
+                    }
+                }
+            }
+            lightsJsonHandler.CreateJson(ExtractPath + "\\Lights.json", true);
+            #endregion
+
+            #region Effects
+            WFXJsonHandler wfxJsonHandler = new WFXJsonHandler();
+            wfxJsonHandler.U0 = wfxHandler.U0;
+            wfxJsonHandler.U1 = wfxHandler.U1;
+            wfxJsonHandler.EffectSlots = wfxHandler.EffectSlots;
+            for (int i = 0; i < wfxHandler.EffectHeaders.Count; i++)
+            {
+                var NewHeader = new WFXJsonHandler.EffectHeaderJson();
+                NewHeader.Effects = wfxHandler.EffectHeaders[i].Effects;
+                wfxJsonHandler.EffectHeaders.Add(NewHeader);
+            }
+            for (int i = 0; i < wfxHandler.uStruct1s.Count; i++)
+            {
+                var NewUStruct1 = new WFXJsonHandler.UStruct1Json();
+                NewUStruct1.UStruct3s = wfxHandler.uStruct1s[i].uStruct3s;
+                wfxJsonHandler.UStruct1s.Add(NewUStruct1);
+            }
+            wfxJsonHandler.CreateJson(ExtractPath + "\\Effects.json", true);
+            #endregion
 
             #region AIP
             AIPJsonHandler aipJsonHandler = new AIPJsonHandler();

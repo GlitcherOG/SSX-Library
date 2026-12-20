@@ -397,6 +397,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
         public Effect LoadEffect(Stream stream)
         {
             var TempEffect = new Effect();
+            long Start = stream.Position;
 
             TempEffect.MainType = StreamUtil.ReadUInt16(stream);
             TempEffect.Size = StreamUtil.ReadUInt16(stream);
@@ -644,6 +645,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                     type0Sub22.U48 = StreamUtil.ReadUInt32(stream);
                     type0Sub22.U49 = StreamUtil.ReadUInt32(stream);
                     type0Sub22.U50 = StreamUtil.ReadUInt32(stream);
+                    type0Sub22.U51 = StreamUtil.ReadUInt32(stream);
 
                     TempType0.type0Sub22 = type0Sub22;
                 }
@@ -711,7 +713,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                 }
                 else
                 {
-                    //System.Windows.Forms.MessageBox.Show("Missing Type " + TempEffect.MainType.ToString() + "," + TempType0.SubType.ToString());
+                    TempEffect.UnknownPayload = ReadRemainingPayload(stream, Start, TempEffect.Size);
                 }
 
                 TempEffect.type0 = TempType0;
@@ -818,7 +820,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                 }
                 else
                 {
-                    //System.Windows.Forms.MessageBox.Show("Missing Type " + TempEffect.MainType.ToString() + "," + TempType1.SubType.ToString());
+                    TempEffect.UnknownPayload = ReadRemainingPayload(stream, Start, TempEffect.Size);
                 }
 
                 TempEffect.type1 = TempType1;
@@ -891,10 +893,20 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
             }
             else
             {
-                //System.Windows.Forms.MessageBox.Show("Missing Type " + TempEffect.MainType.ToString());
+                TempEffect.UnknownPayload = ReadRemainingPayload(stream, Start, TempEffect.Size);
             }
 
+            //Size counts the whole record, main type and size included
+            stream.Position = Start + TempEffect.Size;
+
             return TempEffect;
+        }
+
+        //Bytes left in a record whose type isn't read yet, kept so they can be written back
+        static byte[] ReadRemainingPayload(Stream stream, long Start, int Size)
+        {
+            int Length = (int)(Start + Size - stream.Position);
+            return Length > 0 ? StreamUtil.ReadBytes(stream, Length) : new byte[0];
         }
 
         public struct EffectSlot
@@ -1007,16 +1019,18 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
             public Type0? type0;
             public Type1? type1;
             public Type2? type2;
-            public float type3;
+            public float? type3;
             public Type4? type4;
             public Type6? type6;
-            public int type7;
+            public int? type7;
             public Type8? type8;
-            public int type9;
-            public int type12;
-            public float type13;
-            public float type16;
-            public float type17;
+            public int? type9;
+            public int? type12;
+            public float? type13;
+            public float? type16;
+            public float? type17;
+
+            public byte[] UnknownPayload;
         }
 
         public struct Type0
@@ -1024,8 +1038,8 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
             public int SubType;
 
             public Type0Sub0? type0Sub0;
-            public float type0Sub2;
-            public int type0Sub5;
+            public float? type0Sub2;
+            public int? type0Sub5;
             public Type0Sub6? type0Sub6;
             public Type0Sub7? type0Sub7;
             public Type0Sub10? type0Sub10;
@@ -1035,7 +1049,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
             public Type0Sub14? type0Sub14;
             public Type0Sub15? type0Sub15;
             public Type0Sub16? type0Sub16;
-            public float type0Sub17;
+            public float? type0Sub17;
             public Type0Sub18? type0Sub18;
             public Type0Sub19? type0Sub19;
             public Type0Sub20? type0Sub20;
@@ -1230,6 +1244,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
             public int U48;
             public int U49;
             public int U50;
+            public int U51;
         }
 
         public struct Type0Sub256
