@@ -61,7 +61,7 @@ internal static class SSX3SoundPack
 
         // Extract the big file to the data folder.
         // Extract the header big into the header folder.
-        // Keep the header .big in the data folder, under its original name and path, so Build can create it again.
+        // Keep the header .big in the data folder.
         BIGF4.Extract(bigFile, dataFolder);
         var headerBig = Directory.GetFiles(dataFolder, "*.big", _caseInsensitiveRecursive);
         if (headerBig.Length != 1)
