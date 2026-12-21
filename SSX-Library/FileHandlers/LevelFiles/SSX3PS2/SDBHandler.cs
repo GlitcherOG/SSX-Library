@@ -1,5 +1,6 @@
 ﻿using SSXLibrary.Internal.Utilities;
 using System.Numerics;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2
 {
@@ -33,7 +34,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2
                 for (int i = 0; i < numLocations; i++)
                 {
                     var TempLocation = new Location();
-                    TempLocation.Name = StreamUtil.ReadString(stream, 16);
+                    TempLocation.Name = stream.ReadAsciiWithLength(16, true);
                     TempLocation.numChunks = StreamUtil.ReadUInt32(stream);
                     TempLocation.numStreamingChunks = StreamUtil.ReadUInt32(stream);
                     TempLocation.posEndStreamingChunk = StreamUtil.ReadUInt32(stream);
@@ -71,7 +72,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2
                     locations.Add(TempLocation);
                 }
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
                 chunksInfo = new List<ChunkInfo>();
                 for (int i = 0; i < numChunks; i++)
                 {

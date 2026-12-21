@@ -3,7 +3,7 @@ using System.Collections;
 
 namespace SSXLibrary.Internal.Utilities;
 
-// Todo: Replace with ByteConv.cs
+[Obsolete("This class is obsolete, use ByteConv instead")]
 internal class ByteUtil
 {
     [Obsolete("Use ByteConv.GetByteNibble instead")]

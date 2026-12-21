@@ -23,7 +23,7 @@ namespace SSXLibrary.EATextureLibrary
             ShapeImages = new List<ShapeImage>();
             using (Stream stream = File.Open(path, FileMode.Open))
             {
-                MagicWord = StreamUtil.ReadString(stream, 4);
+                MagicWord = stream.ReadAsciiWithLength(4, true);
 
                 if (MagicWord == "ShpS")
                 {
@@ -46,9 +46,9 @@ namespace SSXLibrary.EATextureLibrary
                         ShapeImages.Add(tempImage);
                     }
 
-                    Group = StreamUtil.ReadString(stream, 8);
+                    Group = stream.ReadAsciiWithLength(8, true);
 
-                    EndingString = StreamUtil.ReadString(stream, 8);
+                    EndingString = stream.ReadAsciiWithLength(8, true);
 
                     LoadImages(stream);
                 }
@@ -316,7 +316,7 @@ namespace SSXLibrary.EATextureLibrary
 
             StreamUtil.WriteString(stream, EndingString, 8);
 
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             //Process Image to SSHShapeHeader
             for (int i = 0; i < ShapeImages.Count; i++)
@@ -375,14 +375,14 @@ namespace SSXLibrary.EATextureLibrary
                 StreamUtil.WriteBytes(stream, Matrix);
 
                 //Might not be needed
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
 
                 if (Image.MatrixType == MatrixType.FourBit || Image.MatrixType == MatrixType.EightBit)
                 {
                     //Generate Colour Table Matrix
                     WriteColourTable(stream, Image);
 
-                    StreamUtil.AlignBy16(stream);
+                    stream.AlignBy16();
                 }
 
                 //Write Longname

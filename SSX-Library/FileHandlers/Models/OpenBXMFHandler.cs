@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models
 {
@@ -30,7 +31,7 @@ namespace SSXLibrary.FileHandlers.Models
         {
             using (Stream stream = File.Open(path, FileMode.Open))
             {
-                MagicName = StreamUtil.ReadString(stream, 4);
+                MagicName = stream.ReadAsciiWithLength(4, true);
                 FormatVersion = StreamUtil.ReadInt16(stream);
                 ModelHeaderOffset = StreamUtil.ReadUInt32(stream);
                 ModelHeaderCount = StreamUtil.ReadUInt32(stream);
@@ -46,7 +47,7 @@ namespace SSXLibrary.FileHandlers.Models
                 {
                     var NewModelHeader = new ModelHeader();
 
-                    NewModelHeader.ModelName = StreamUtil.ReadString(stream, 16);
+                    NewModelHeader.ModelName = stream.ReadAsciiWithLength(16, true);
                     NewModelHeader.ModelSize  = StreamUtil.ReadUInt32(stream);
                     NewModelHeader.IKOffset = StreamUtil.ReadUInt32(stream);
                     NewModelHeader.WeightOffset = StreamUtil.ReadUInt32(stream);
@@ -69,11 +70,11 @@ namespace SSXLibrary.FileHandlers.Models
                 for (int i = 0; i < MaterialCount; i++)
                 {
                     var TempMat = new MaterialData();
-                    TempMat.MainTexture = StreamUtil.ReadString(stream, 4);
-                    TempMat.Texture1 = StreamUtil.ReadString(stream, 4);
-                    TempMat.Texture2 = StreamUtil.ReadString(stream, 4);
-                    TempMat.Texture3 = StreamUtil.ReadString(stream, 4);
-                    TempMat.Texture4 = StreamUtil.ReadString(stream, 4);
+                    TempMat.MainTexture = stream.ReadAsciiWithLength(4, true);
+                    TempMat.Texture1 = stream.ReadAsciiWithLength(4, true);
+                    TempMat.Texture2 = stream.ReadAsciiWithLength(4, true);
+                    TempMat.Texture3 = stream.ReadAsciiWithLength(4, true);
+                    TempMat.Texture4 = stream.ReadAsciiWithLength(4, true);
 
                     TempMat.FactorFloat = StreamUtil.ReadFloat(stream);
                     TempMat.Unused1Float = StreamUtil.ReadFloat(stream);
@@ -86,7 +87,7 @@ namespace SSXLibrary.FileHandlers.Models
                 for (int i = 0; i < BoneCount; i++)
                 {
                     var TempBone = new BoneData();
-                    TempBone.BoneName = StreamUtil.ReadString(stream, 16);
+                    TempBone.BoneName = stream.ReadAsciiWithLength(16, true);
                     TempBone.ParentFileID = StreamUtil.ReadInt16(stream);
                     TempBone.ParentBone = StreamUtil.ReadInt16(stream);
                     TempBone.FileID = StreamUtil.ReadInt16(stream);
@@ -163,7 +164,7 @@ namespace SSXLibrary.FileHandlers.Models
                     {
                         var TempMorph = new MorphHeader();
 
-                        TempMorph.MorphName = StreamUtil.ReadString(streamMatrix, 16);
+                        TempMorph.MorphName = streamMatrix.ReadAsciiWithLength(16, true);
 
                         TempMorph.NumMorphData = StreamUtil.ReadUInt32(streamMatrix);
                         TempMorph.OffsetMorphDataList = StreamUtil.ReadUInt32(streamMatrix);

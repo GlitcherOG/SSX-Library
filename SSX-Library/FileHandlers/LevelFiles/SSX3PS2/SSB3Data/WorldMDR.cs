@@ -2,6 +2,7 @@
 using SSXLibrary.Internal.Utilities;
 using System.Globalization;
 using System.Numerics;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 
 namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSB3Data
@@ -139,7 +140,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSB3Data
                             }
                             TempS5.ModelOffsetHeaders.Add(TempS7);
 
-                            StreamUtil.AlignBy16(stream);
+                            stream.AlignBy16();
 
                             if (TempS7.U1 == 96)
                             {
@@ -253,7 +254,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSB3Data
                                     {
                                         TempModelData.Tristrip.Add(StreamUtil.ReadUInt16(stream));
                                     }
-                                    StreamUtil.AlignBy16(stream);
+                                    stream.AlignBy16();
                                     stream.Position += 16;
                                     TempModelData.UV = new List<Vector2>();
 
@@ -266,7 +267,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSB3Data
 
                                         TempModelData.UV.Add(vector3);
                                     }
-                                    StreamUtil.AlignBy16(stream);
+                                    stream.AlignBy16();
 
                                     stream.Position += 16;
 
@@ -282,7 +283,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSB3Data
 
                                         TempModelData.Vertices.Add(vector3);
                                     }
-                                    StreamUtil.AlignBy16(stream);
+                                    stream.AlignBy16();
 
                                     ModelOffsetHeader.modelVandUVData = TempModelData;
                                 }
@@ -308,7 +309,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSB3Data
 
                                         TempModelData.Normals.Add(vector3);
                                     }
-                                    StreamUtil.AlignBy16(stream);
+                                    stream.AlignBy16();
 
                                     ModelOffsetHeader.modelNormalData = TempModelData;
                                 }
