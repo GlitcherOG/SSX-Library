@@ -26,7 +26,7 @@ namespace SSXLibrary.Internal.Utilities
             }
             stream.Position -= a + 1;
             byte[] FilePath = new byte[a];
-            stream.Read(FilePath, 0, a);
+            stream.ReadExactly(FilePath, 0, a);
             stream.Position++;
             return Encoding.ASCII.GetString(FilePath);
         }
@@ -35,7 +35,7 @@ namespace SSXLibrary.Internal.Utilities
         public static string ReadString(Stream stream, int Length, bool FixNull = true)
         {
             byte[] tempByte = new byte[Length];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
             if (FixNull)
             {
                 return Encoding.ASCII.GetString(tempByte).Replace("\0", "");
@@ -49,7 +49,7 @@ namespace SSXLibrary.Internal.Utilities
         public static string ReadString16(Stream stream, int Length, bool FixNull = true)
         {
             byte[] tempByte = new byte[Length];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
             if (FixNull)
             {
                 return Encoding.Unicode.GetString(tempByte).Replace("\0", "");
@@ -63,7 +63,7 @@ namespace SSXLibrary.Internal.Utilities
         public static byte[] ReadBytes(Stream stream, int Length, bool BigEndian = false)
         {
             byte[] tempByte = new byte[Length];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -86,7 +86,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadInt12(Stream stream)
         {
             byte[] tempByte = new byte[2];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
             // TODO: Use BytesToInt12 instead.
             return ByteUtil.BytesToBitConvert(tempByte, 4, 15);
         }
@@ -97,7 +97,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadIntCustom(Stream stream, int bytesCount, int Bits, int StartBit, bool BigEndian = false)
         {
             byte[] tempByte = new byte[bytesCount];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             //if (BigEndian)
             //    Array.Reverse(tempByte);
@@ -129,7 +129,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadInt16(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[2];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -140,7 +140,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadUInt16(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[2];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -151,7 +151,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadInt24(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[4];
-            stream.Read(tempByte, 0, 3);
+            stream.ReadExactly(tempByte, 0, 3);
 
             if (!BigEndian)
             {
@@ -180,7 +180,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadUInt24(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[4];
-            stream.Read(tempByte, 0, 3);
+            stream.ReadExactly(tempByte, 0, 3);
 
             if (!BigEndian)
             {
@@ -199,7 +199,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadUInt32(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[4];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -210,7 +210,7 @@ namespace SSXLibrary.Internal.Utilities
         public static int ReadInt32(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[4];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -221,7 +221,7 @@ namespace SSXLibrary.Internal.Utilities
         public static ulong ReadUInt64(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[8];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -232,7 +232,7 @@ namespace SSXLibrary.Internal.Utilities
         public static float ReadFloat(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[4];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);
@@ -243,7 +243,7 @@ namespace SSXLibrary.Internal.Utilities
         public static float ReadHalfFloat(Stream stream, bool BigEndian = false)
         {
             byte[] tempByte = new byte[2];
-            stream.Read(tempByte, 0, tempByte.Length);
+            stream.ReadExactly(tempByte, 0, tempByte.Length);
 
             if (BigEndian)
                 Array.Reverse(tempByte);

@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SSXLibrary.Internal.Utilities;
 using SSXLibrary.Internal;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.OnTour
 {
@@ -33,7 +34,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                 for (int i = 0; i < NumModels; i++)
                 {
                     var TempHeader = new MPFHeader();
-                    TempHeader.ModelName = StreamUtil.ReadString(stream, 16);
+                    TempHeader.ModelName = stream.ReadAsciiWithLength(16, false);
                     TempHeader.DataOffset = StreamUtil.ReadUInt32(stream);
                     TempHeader.EntrySize = StreamUtil.ReadUInt32(stream);
                     TempHeader.AltMorphSize = StreamUtil.ReadUInt32(stream);
@@ -105,11 +106,11 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                     for (int a = 0; a < TempModel.MaterialCount; a++)
                     {
                         var TempMat = new MaterialData();
-                        TempMat.MainTexture = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.MainTexture = streamMatrix.ReadAsciiWithLength(4, false);
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture1 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture1 = streamMatrix.ReadAsciiWithLength(4, false);
                         }
                         else
                         {
@@ -120,7 +121,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture2 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture2 = streamMatrix.ReadAsciiWithLength(4, false);
                         }
                         else
                         {
@@ -131,7 +132,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture3 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture3 = streamMatrix.ReadAsciiWithLength(4, false);
                         }
                         else
                         {
@@ -142,7 +143,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture4 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture4 = streamMatrix.ReadAsciiWithLength(4, false);
                         }
                         else
                         {
@@ -162,7 +163,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                     for (int a = 0; a < TempModel.BoneCount; a++)
                     {
                         var TempBoneData = new BoneData();
-                        TempBoneData.BoneName = StreamUtil.ReadString(streamMatrix, 16);
+                        TempBoneData.BoneName = streamMatrix.ReadAsciiWithLength(16, false);
                         TempBoneData.ParentFileID = StreamUtil.ReadInt16(streamMatrix);
                         TempBoneData.ParentBone = StreamUtil.ReadInt16(streamMatrix);
                         TempBoneData.Unknown1 = StreamUtil.ReadInt16(streamMatrix);
@@ -190,9 +191,11 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                     TempModel.MorphHeaderList = new List<MorphHeader>();
                     for (int a = 0; a < TempModel.MorphCount; a++)
                     {
-                        var TempMorph = new MorphHeader();
-                        TempMorph.MorphName = StreamUtil.ReadString(streamMatrix, 28);
-                        TempMorph.MorphID = StreamUtil.ReadUInt32(streamMatrix);
+                        var TempMorph = new MorphHeader
+                        {
+                            MorphName = streamMatrix.ReadAsciiWithLength(28, false),
+                            MorphID = StreamUtil.ReadUInt32(streamMatrix)
+                        };
                         TempModel.MorphHeaderList.Add(TempMorph);
                     }
 
@@ -343,7 +346,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                                 uv.W = StreamUtil.ReadInt16(streamMatrix); //Weight Assigment
                                                 UVs.Add(uv);
                                             }
-                                            StreamUtil.AlignBy16(streamMatrix);
+                                            streamMatrix.AlignBy16();;
                                         }
                                         ModelData.UV = UVs;
 
@@ -360,7 +363,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                                 normal.Z = StreamUtil.ReadInt16(streamMatrix) / 32768f;
                                                 Normals.Add(normal);
                                             }
-                                            StreamUtil.AlignBy16(streamMatrix);
+                                            streamMatrix.AlignBy16();;
                                         }
                                         ModelData.UVNormals = Normals;
 
@@ -393,7 +396,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                                     vertices.Add(vertex);
                                                 }
                                             }
-                                            StreamUtil.AlignBy16(streamMatrix);
+                                            streamMatrix.AlignBy16();;
 
                                         }
                                         ModelData.Vertices = vertices;
@@ -429,7 +432,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                                 TempMorphData.ID = StreamUtil.ReadUInt8(streamMatrix) / 3;
                                                 TempMorphKey.MorphDataList.Add(TempMorphData);
                                             }
-                                            StreamUtil.AlignBy16(streamMatrix);
+                                            streamMatrix.AlignBy16();;
                                         }
                                         else
                                         {
@@ -448,7 +451,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                     {
                                         var TempChunk = TempMeshMorphChunk.MeshChunkList[d];
 
-                                        TempChunk = GenerateFaces(TempChunk, TempMeshMorphChunk.MorphDataList, null, 0);
+                                        TempChunk = GenerateFaces(TempChunk, TempMeshMorphChunk.MorphDataList, [], 0);
 
                                         TempMeshMorphChunk.MeshChunkList[d] = TempChunk;
                                     }
@@ -470,7 +473,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                         for (int a = 0; a < TempModel.AltMorphCount; a++)
                         {
                             var TempAltMorph = new AltMorphHeader();
-                            TempAltMorph.MorphName = StreamUtil.ReadString(streamMatrix, 28);
+                            TempAltMorph.MorphName = streamMatrix.ReadAsciiWithLength(28, false);
                             TempAltMorph.MorphSize = StreamUtil.ReadUInt32(streamMatrix);
                             TempAltMorph.MorphOffset = StreamUtil.ReadUInt32(streamMatrix);
                             TempModel.AltMorphList.Add(TempAltMorph);
@@ -934,7 +937,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                     }
                 }
                 ModelStream.Position += MathOffset;
-                StreamUtil.AlignBy16(ModelStream);
+                ModelStream.AlignBy16();
 
                 int ChunkID = 0;
 
@@ -960,7 +963,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                 int RowCountPos = (int)ModelStream.Position;
                                 ModelStream.Position += 3;
                                 StreamUtil.WriteInt32(ModelStream, 16);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();;
 
                                 StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80 });
                                 StreamUtil.WriteUInt8(ModelStream, TempStaticMesh.Strips.Count + 2);
@@ -986,7 +989,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                 for (int e = 0; e < TempStaticMesh.Strips.Count; e++)
                                 {
                                     StreamUtil.WriteInt32(ModelStream, TempStaticMesh.Strips[e]);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
                                 }
 
                                 //Go back and write rowcount
@@ -999,7 +1002,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                 RowCountPos = (int)ModelStream.Position;
                                 ModelStream.Position += 3;
                                 StreamUtil.WriteInt32(ModelStream, 16);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();;
 
                                 //Write UV
                                 ModelStream.Position += 7;
@@ -1036,7 +1039,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.UV[e].Z));
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.UV[e].W));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     //Write Normals
                                     ModelStream.Position += 7;
@@ -1070,7 +1073,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.UVNormals[e].Y * 32768f));
                                         StreamUtil.WriteInt16(ModelStream, (int)(TempStaticMesh.UVNormals[e].Z * 32768f));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     //Write Vertex Count
                                     ModelStream.Position += 7;
@@ -1104,7 +1107,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                         StreamUtil.WriteFloat32(ModelStream, (TempStaticMesh.Vertices[e].Y));
                                         StreamUtil.WriteFloat32(ModelStream, (TempStaticMesh.Vertices[e].Z));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     //Go back and write row count
                                     TempPos = (int)ModelStream.Position;
@@ -1122,7 +1125,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                     {
                                         StreamUtil.WriteInt32(ModelStream, 0x60);
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     if (TempMaterialGroup.Type != 256)
                                     {
@@ -1178,7 +1181,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                         StreamUtil.WriteFloat32(ModelStream, (TempStaticMesh.Vertices[e].Z));
                                         StreamUtil.WriteInt32(ModelStream, (TempStaticMesh.Weights[e]));
                                     }
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     //Go back and write row count
                                     TempPos = (int)ModelStream.Position;
@@ -1203,7 +1206,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                     int RowCountPos = (int)ModelStream.Position;
                                     ModelStream.Position += 3;
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     if (TempMorphList.MorphDataList.Count != 0)
                                     {
@@ -1218,7 +1221,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                             StreamUtil.WriteUInt8(ModelStream, (int)(TempMorphList.MorphDataList[d].vector3.Z * MorphScale));
                                             StreamUtil.WriteUInt8(ModelStream, TempMorphList.MorphDataList[d].ID * 3);
                                         }
-                                        StreamUtil.AlignBy16(ModelStream);
+                                        ModelStream.AlignBy16();;
                                         StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x14 });
 
                                         int TempPos = (int)ModelStream.Position;
@@ -1242,16 +1245,16 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                     //Write End of Meshdata
                                     StreamUtil.WriteInt24(ModelStream, 1);
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x01 });
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
                                     ModelStream.Position -= 1;
                                     StreamUtil.WriteUInt8(ModelStream, 0);
 
                                     StreamUtil.WriteInt24(ModelStream, 1);
                                     StreamUtil.WriteInt32(ModelStream, 96);
-                                    StreamUtil.AlignBy16(ModelStream);
+                                    ModelStream.AlignBy16();;
 
                                     ModelStream.Position += 4;
                                     StreamUtil.WriteBytes(ModelStream, new byte[] { 0x01, 0x01, 0x00, 0x01 });
@@ -1270,19 +1273,19 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                                 //Write End of Meshdata
                                 StreamUtil.WriteInt24(ModelStream, 1);
                                 StreamUtil.WriteInt32(ModelStream, 96);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();;
 
                                 StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x01 });
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();;
                                 ModelStream.Position -= 1;
                                 StreamUtil.WriteUInt8(ModelStream, 0);
 
                                 StreamUtil.WriteInt24(ModelStream, 1);
                                 StreamUtil.WriteInt32(ModelStream, 96);
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();;
 
                                 StreamUtil.WriteBytes(ModelStream, new byte[] { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x01 });
-                                StreamUtil.AlignBy16(ModelStream);
+                                ModelStream.AlignBy16();;
                                 ModelStream.Position -= 1;
                                 StreamUtil.WriteUInt8(ModelStream, 0x11);
 
@@ -1444,7 +1447,7 @@ namespace SSXLibrary.FileHandlers.Models.OnTour
                     TempMatrix = Model.Matrix;
                 }
                 StreamUtil.WriteBytes(stream, TempMatrix);
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
                 Model.EntrySize = Model.Matrix.Length;
 
                 ModelList[i] = Model;

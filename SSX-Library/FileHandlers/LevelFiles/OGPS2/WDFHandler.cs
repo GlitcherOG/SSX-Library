@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
 {
@@ -29,7 +30,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                         WDFChunk wdfChunk = new WDFChunk();
                         wdfChunk.ChunkID = Temp;
 
-                        StreamUtil.AlignBy16(stream);
+                        stream.AlignBy16();
 
                         wdfChunk.U0 = StreamUtil.ReadVector3(stream);
                         wdfChunk.U1 = StreamUtil.ReadVector3(stream);
@@ -78,7 +79,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OGPS2
                             wdfChunk.unknownStruct1s.Add(TempUnknown);
                         }
 
-                        StreamUtil.AlignBy16(stream);
+                        stream.AlignBy16();
 
                         wdfChunk.Instances = new List<Instance>();
 

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.SSX2012
 {
@@ -22,7 +23,7 @@ namespace SSXLibrary.FileHandlers.SSX2012
         {
             using (Stream stream = File.Open(path, FileMode.Open))
             {
-                Magic = StreamUtil.ReadString(stream, 8);
+                Magic = stream.ReadAsciiWithLength(8, true);
                 ID = StreamUtil.ReadInt8(stream);
 
                 entries = new List<TextEntries>();

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.SSXOG
 {
@@ -31,7 +32,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                 {
                     var NewHeader = new AnimHeader();
 
-                    NewHeader.AnimName = StreamUtil.ReadString(stream, 4);
+                    NewHeader.AnimName = stream.ReadAsciiWithLength(4, true);
                     NewHeader.AnimOffset = StreamUtil.ReadUInt32(stream);
                     NewHeader.FrameByteSize = StreamUtil.ReadUInt32(stream);
 

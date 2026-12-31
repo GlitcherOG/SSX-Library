@@ -1,4 +1,5 @@
 ﻿using SSXLibrary.Internal.Utilities;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Audio
 {
@@ -37,7 +38,7 @@ namespace SSXLibrary.FileHandlers.Audio
                 scclHeader = new SCClHeader();
                 scdlHeaders.Clear();
 
-                schlHeader.HeaderMagic = StreamUtil.ReadString(stream, 4);
+                schlHeader.HeaderMagic = stream.ReadAsciiWithLength(4, true);
                 schlHeader.HeaderSize = StreamUtil.ReadUInt32(stream);
                 schlHeader.PlatformID = StreamUtil.ReadUInt32(stream)>>16;
 
@@ -98,14 +99,14 @@ namespace SSXLibrary.FileHandlers.Audio
                     }
                 }
 
-                scclHeader.HeaderMagic = StreamUtil.ReadString(stream, 4);
+                scclHeader.HeaderMagic = stream.ReadAsciiWithLength(4, true);
                 scclHeader.HeaderSize = StreamUtil.ReadUInt32(stream);
                 scclHeader.BlockCount = StreamUtil.ReadUInt32(stream);
 
                 for (int i = 0; i < scclHeader.BlockCount; i++)
                 {
                     var NewSCDl = new SCDlHeader();
-                    NewSCDl.HeaderMagic = StreamUtil.ReadString(stream, 4);
+                    NewSCDl.HeaderMagic = stream.ReadAsciiWithLength(4, true);
                     NewSCDl.HeaderSize = StreamUtil.ReadUInt32(stream);
                     NewSCDl.AudioData = StreamUtil.ReadBytes(stream, NewSCDl.HeaderSize - 8);
                     scdlHeaders.Add(NewSCDl);

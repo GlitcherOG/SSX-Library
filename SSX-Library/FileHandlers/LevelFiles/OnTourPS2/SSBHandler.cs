@@ -4,6 +4,7 @@ using SSXLibrary.FileHandlers.LevelFiles.SSXOnTourPS2.SSBOnTourData;
 using System.Diagnostics;
 using System.IO;
 using static System.Runtime.InteropServices.JavaScript.JSType;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.LevelFiles.OnTourPS2
 {
@@ -46,7 +47,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.OnTourPS2
                     {
                         break;
                     }
-                    string MagicWords = StreamUtil.ReadString(stream, 4);
+                    string MagicWords = stream.ReadAsciiWithLength(4, true);
 
                     int Size = StreamUtil.ReadUInt32(stream);
                     int ReadSize = 8;

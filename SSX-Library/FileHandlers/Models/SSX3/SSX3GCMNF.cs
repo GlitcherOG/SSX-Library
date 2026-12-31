@@ -1,6 +1,7 @@
 ﻿using SSXLibrary.Internal.Utilities;
 using System.Numerics;
 using SSXLibrary.Internal;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.SSX3
 {
@@ -26,7 +27,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
                 {
                     var NewModelHeader = new ModelHeader();
 
-                    NewModelHeader.ModelName = StreamUtil.ReadString(stream, 16);
+                    NewModelHeader.ModelName = stream.ReadAsciiWithLength(16, true);
                     NewModelHeader.ModelOffset = StreamUtil.ReadUInt32(stream, true);
                     NewModelHeader.ModelSize = StreamUtil.ReadUInt32(stream, true);
                     NewModelHeader.OffsetBoneData = StreamUtil.ReadUInt32(stream, true);
@@ -86,11 +87,11 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
                     for (int a = 0; a < Model.NumMaterials; a++)
                     {
                         var TempMat = new MaterialData();
-                        TempMat.MainTexture = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.MainTexture = streamMatrix.ReadAsciiWithLength(4, true);
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture1 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture1 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -101,7 +102,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture2 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture2 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -112,7 +113,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture3 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture3 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -123,7 +124,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture4 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture4 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -142,7 +143,7 @@ namespace SSXLibrary.FileHandlers.Models.SSX3
                     for (int a = 0; a < Model.NumBones; a++)
                     {
                         var TempBoneData = new BoneData();
-                        TempBoneData.BoneName = StreamUtil.ReadString(streamMatrix, 16);
+                        TempBoneData.BoneName = streamMatrix.ReadAsciiWithLength(16, true);
                         TempBoneData.ParentFileID = StreamUtil.ReadInt16(streamMatrix, true);
                         TempBoneData.ParentBone = StreamUtil.ReadInt16(streamMatrix, true);
                         TempBoneData.Unknown1 = StreamUtil.ReadInt16(streamMatrix, true);

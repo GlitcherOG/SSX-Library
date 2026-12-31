@@ -93,7 +93,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2
 
                         while (true)
                         {
-                            string MagicWords = StreamUtil.ReadString(stream, 4);
+                            string MagicWords = stream.ReadAsciiWithLength(4, true);
 
                             int Size = StreamUtil.ReadUInt32(stream);
                             byte[] Data = new byte[Size - 8];

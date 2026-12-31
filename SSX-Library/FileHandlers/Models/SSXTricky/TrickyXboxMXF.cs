@@ -1,11 +1,12 @@
 ﻿using System.Numerics;
 using SSXLibrary.Internal.Utilities;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.Tricky
 {
     public class TrickyXboxMXF
     {
-        public byte[] Version;
+        public byte[] Version = [];
         public int NumModels;
         public int OffsetModelHeader;
         public int OffsetModelData;
@@ -25,7 +26,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                 for (int i = 0; i < NumModels; i++)
                 {
                     var TempModelHeader = new ModelHeader();
-                    TempModelHeader.ModelName = StreamUtil.ReadString(stream, 16);
+                    TempModelHeader.ModelName = stream.ReadAsciiWithLength(16, false);
                     TempModelHeader.ModelOffset = StreamUtil.ReadUInt32(stream);
                     TempModelHeader.ModelSize = StreamUtil.ReadUInt32(stream);
                     TempModelHeader.OffsetBoneData = StreamUtil.ReadUInt32(stream);
@@ -85,11 +86,11 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                     for (int a = 0; a < Model.NumMaterials; a++)
                     {
                         var TempMat = new MaterialData();
-                        TempMat.MainTexture = StreamUtil.ReadString(streamMatrix, 4);
+                        TempMat.MainTexture = streamMatrix.ReadAsciiWithLength(4, true);
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture1 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture1 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -100,7 +101,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture2 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture2 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -111,7 +112,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture3 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture3 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -122,7 +123,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                         if (streamMatrix.ReadByte() != 0x00)
                         {
                             streamMatrix.Position -= 1;
-                            TempMat.Texture4 = StreamUtil.ReadString(streamMatrix, 4);
+                            TempMat.Texture4 = streamMatrix.ReadAsciiWithLength(4, true);
                         }
                         else
                         {
@@ -141,7 +142,7 @@ namespace SSXLibrary.FileHandlers.Models.Tricky
                     for (int a = 0; a < Model.NumBones; a++)
                     {
                         var TempBoneData = new BoneData();
-                        TempBoneData.BoneName = StreamUtil.ReadString(streamMatrix, 16);
+                        TempBoneData.BoneName = streamMatrix.ReadAsciiWithLength(16, true);
                         TempBoneData.ParentFileID = StreamUtil.ReadInt16(streamMatrix);
                         TempBoneData.ParentBone = StreamUtil.ReadInt16(streamMatrix);
                         TempBoneData.Unknown2 = StreamUtil.ReadInt16(streamMatrix);

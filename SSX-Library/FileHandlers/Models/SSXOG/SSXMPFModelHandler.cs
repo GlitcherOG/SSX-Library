@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SSXLibrary.Internal.Utilities;
 using System.Numerics;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.Models.SSXOG
 {
@@ -30,7 +31,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                 {
                     MPFModelHeader modelHeader = new MPFModelHeader();
 
-                    modelHeader.FileName = StreamUtil.ReadString(stream, 16);
+                    modelHeader.FileName = stream.ReadAsciiWithLength(16, true);
                     modelHeader.DataOffset = StreamUtil.ReadUInt32(stream);
                     modelHeader.EntrySize = StreamUtil.ReadUInt32(stream);
                     modelHeader.BoneOffset = StreamUtil.ReadUInt32(stream);
@@ -74,7 +75,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                 for (int b = 0; b < Model.MaterialCount; b++)
                 {
                     MaterialData body = new MaterialData();
-                    body.Name = StreamUtil.ReadString(streamMatrix, 4);
+                    body.Name = streamMatrix.ReadAsciiWithLength(4, true);
                     body.X = StreamUtil.ReadFloat(streamMatrix);
                     body.Y = StreamUtil.ReadFloat(streamMatrix);
                     body.Z = StreamUtil.ReadFloat(streamMatrix);
@@ -87,7 +88,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                 for (int b = 0; b < Model.BoneCount; b++)
                 {
                     Bone boneData = new Bone();
-                    boneData.boneName = StreamUtil.ReadString(streamMatrix, 16);
+                    boneData.boneName = streamMatrix.ReadAsciiWithLength(16, true);
                     boneData.BoneParentFileID = StreamUtil.ReadInt16(streamMatrix);
                     boneData.BoneParentID = StreamUtil.ReadInt16(streamMatrix);
                     boneData.Position = StreamUtil.ReadVector3(streamMatrix);
@@ -171,7 +172,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                     uv.Y = StreamUtil.ReadInt16(streamMatrix) / 4096f;
                                     UVs.Add(uv);
                                 }
-                                StreamUtil.AlignBy16(streamMatrix);
+                                streamMatrix.AlignBy16();
                                
 
                                 streamMatrix.Position += 48;
@@ -183,7 +184,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                     normal.Z = StreamUtil.ReadInt16(streamMatrix) / 32768f;
                                     Normals.Add(normal);
                                 }
-                                StreamUtil.AlignBy16(streamMatrix);
+                                streamMatrix.AlignBy16();
                             }
                             ModelData.uv = UVs;
                             ModelData.uvNormals = Normals;
@@ -199,7 +200,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                     vertex = StreamUtil.ReadVector3(streamMatrix);
                                     vertices.Add(vertex);
                                 }
-                                StreamUtil.AlignBy16(streamMatrix);
+                                streamMatrix.AlignBy16();
                             }
                             ModelData.vertices = vertices;
 
@@ -263,7 +264,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                 vertices.Add(vertex);
                             }
                             modelSplitData.vertices = vertices;
-                            StreamUtil.AlignBy16(streamMatrix);
+                            streamMatrix.AlignBy16();
 
                             //Load Weights
                             //First row is the 3 weight, 2 weight and 1 weight counts
@@ -290,7 +291,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                 weightedVertices.Add(ReadWeightedVertex(streamMatrix, 1, vertices, PoolBones));
                             }
                             modelSplitData.weightedVertices = weightedVertices;
-                            StreamUtil.AlignBy16(streamMatrix);
+                            streamMatrix.AlignBy16();
 
                             //Tristrip
                             streamMatrix.Position += 14;
@@ -302,7 +303,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                 ints.Add(StreamUtil.ReadInt16(streamMatrix));
                             }
                             modelSplitData.Strips = ints;
-                            StreamUtil.AlignBy16(streamMatrix);
+                            streamMatrix.AlignBy16();
 
                             //Strip Vertices
                             //Interlaced rows, each vertex is a weighted vertex index and pool normal index row followed by a UV row
@@ -332,7 +333,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                                 stripVertices.Add(stripVertex);
                             }
                             modelSplitData.stripVertices = stripVertices;
-                            StreamUtil.AlignBy16(streamMatrix);
+                            streamMatrix.AlignBy16();
                             streamMatrix.Position += 16;
 
                             modelSplitData = GenerateFacesFlex(modelSplitData);
@@ -383,7 +384,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                     StreamUtil.WriteFloat32(ModelStream, Model.materialDataList[a].Y);
                     StreamUtil.WriteFloat32(ModelStream, Model.materialDataList[a].Z);
                 }
-                StreamUtil.AlignBy16(ModelStream);
+                ModelStream.AlignBy16();
 
                 //Bones
                 Model.BoneOffset = (int)ModelStream.Position;
@@ -406,7 +407,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                 //Chunk Offsets, written once the mesh data is
                 Model.ChunkOffsets = (int)ModelStream.Position;
                 ModelStream.Position += 28 * Model.MaterialGroups.Count;
-                StreamUtil.AlignBy16(ModelStream);
+                ModelStream.AlignBy16();
 
                 //Mesh Data
                 Model.DataStart = (int)ModelStream.Position;
@@ -598,7 +599,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
             {
                 StreamUtil.WriteVector3(ModelStream, Data.vertices[i]);
             }
-            StreamUtil.AlignBy16(ModelStream);
+            ModelStream.AlignBy16();
             FinishDMATag(ModelStream, TagPos);
 
             WriteRefTag(ModelStream, RefTags);
@@ -702,7 +703,7 @@ namespace SSXLibrary.FileHandlers.Models.SSXOG
                     StreamUtil.WriteInt16(ModelStream, Quantize(Data.stripVertices[i].UV.Y, 4096f));
                 }
             }
-            StreamUtil.AlignBy16(ModelStream);
+            ModelStream.AlignBy16();
             FinishDMATag(ModelStream, TagPos);
 
             WriteRefTag(ModelStream, RefTags);

@@ -222,7 +222,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     var TempFunction = new Function();
                     TempFunction.Count = StreamUtil.ReadUInt32(stream);
                     TempFunction.Offset = StreamUtil.ReadUInt32(stream); //Offset
-                    TempFunction.FunctionName = StreamUtil.ReadString(stream, 16);
+                    TempFunction.FunctionName = stream.ReadAsciiWithLength(16, true);
                     Functions.Add(TempFunction);
                 }
 
@@ -1167,7 +1167,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 }
             }
 
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             //stream.Position = PhysicsHeaders[0].Offset;
             //Write Physics
             for (int i = 0; i < PhysicsHeaders.Count; i++)
@@ -1236,7 +1236,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 PhysicsHeaders[i] = TempHeader;
             }
 
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             //Write Collision
             for (int i = 0; i < CollisonModelPointers.Count; i++)
             {
@@ -1257,7 +1257,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     }
 
                     long AlignSize = stream.Position;
-                    StreamUtil.AlignBy16(stream);
+                    stream.AlignBy16();
                     TempModel.VerticeOffsetAlign = (int)(stream.Position - AlignSize);
 
                     long VerticesOffset = stream.Position;

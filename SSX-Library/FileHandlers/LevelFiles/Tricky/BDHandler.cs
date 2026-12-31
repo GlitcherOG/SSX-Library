@@ -7,6 +7,7 @@ using SSXLibrary.Internal.Utilities;
 using SSXLibrary.Internal.Utilities.StreamExtensions;
 using System.Globalization;
 using System.Numerics;
+using SSXLibrary.Internal.Utilities.StreamExtensions;
 
 namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 {
@@ -90,7 +91,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 
         public List<Vector3> normals = new List<Vector3>();
 
-        public byte[] MeshData;
+        public byte[] MeshData = [];
 
         public void LoadPBD(string LoadPath)
         {
@@ -1515,7 +1516,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 TempStrips.Add(StreamUtil.ReadInt16(stream) / 3);
 
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             stream.Position += 16;
             ModelData.Tristrip = TempStrips;
@@ -1530,7 +1531,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 uv.Y = StreamUtil.ReadInt16(stream) / 4096f;
                 UVs.Add(uv);
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             stream.Position += 16;
 
             //Everything Above is Correct
@@ -1548,7 +1549,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 normal.Z = StreamUtil.ReadInt16(stream) / 32768f;
                 Normals.Add(normal);
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             ModelData.normals = Normals;
 
             List<Vector3> vertices = new List<Vector3>();
@@ -1562,7 +1563,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 vertex.Z = ((float)StreamUtil.ReadInt16(stream) / 32768f) * Scale.Z;
                 vertices.Add(vertex);
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             ModelData.vertices = vertices;
             stream.Position += 16;
 
@@ -1588,7 +1589,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             //Skip writing header info
             stream.Position += 4 * 34;
 
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             //Patches
             PatchOffset = (int)stream.Position;
@@ -1779,7 +1780,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 StreamUtil.WriteInt32(stream, spline.SplineSegmentPosition);
                 StreamUtil.WriteInt32(stream, spline.Unknown2);
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             //Spline Segments
             SplineSegmentOffset = (int)stream.Position;
@@ -1824,7 +1825,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             ModelPointerOffset = (int)stream.Position;
             ModelPointers = new List<int>();
             stream.Position += 4 * modelData.Count;
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             int Size;
             int TempPos;
@@ -1859,7 +1860,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     TempObject.Matrix4x4Offset = -1;
                     if (TempObject.IncludeMatrix)
                     {
-                        StreamUtil.AlignBy16(stream);
+                        stream.AlignBy16();
                         TempObject.Matrix4x4Offset = (int)stream.Position;
                         StreamUtil.WriteMatrix4x4(stream, TempObject.matrix4X4);
                     }
@@ -2020,7 +2021,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 stream.Position = TempPos;
 
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
                 TempPos = (int)stream.Position;
                 Size = (int)stream.Position - StartPos;
                 stream.Position = StartPos;
@@ -2042,7 +2043,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             ParticleModelPointerOffset = (int)stream.Position;
             stream.Position += 4 * particleModels.Count;
             ParticleModelPointers = new List<int>();
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             long EndingPos = 0;
             //Write Particle Data
             ParticleModelsOffset = (int)stream.Position;
@@ -2094,7 +2095,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     StreamUtil.WriteInt32(stream, (int)(EndingPos - ObjectByteStart));
                     stream.Position = EndingPos;
                 }
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
                 EndingPos = stream.Position;
 
                 stream.Position = StartBytePos;
@@ -2127,7 +2128,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             {
                 CameraPointerOffset = (int)stream.Position;
                 stream.Position += 4 * Cameras.Count;
-                //StreamUtil.AlignBy16(stream);
+                //stream.AlignBy16();
                 CameraPointers = new List<int>();
 
                 //Write Camera
@@ -2257,7 +2258,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 
                 stream.Position = TempPos1;
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             //Write MeshData
             MeshDataOffset = (int)stream.Position;
@@ -2522,7 +2523,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 StreamUtil.WriteInt32(stream, spline.SplineSegmentPosition);
                 StreamUtil.WriteInt32(stream, spline.Unknown2);
             }
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             //Spline Segments
             SplineSegmentOffset = (int)stream.Position;
@@ -2566,7 +2567,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             ModelPointerOffset = (int)stream.Position;
             ModelPointers = new List<int>();
             stream.Position += 4 * modelData.Count;
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
 
             int Size;
             int TempPos;
@@ -2602,7 +2603,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     TempObject.Matrix4x4Offset = -1;
                     if (TempObject.IncludeMatrix)
                     {
-                        StreamUtil.AlignBy16(stream);
+                        stream.AlignBy16();
                         TempObject.Matrix4x4Offset = (int)stream.Position;
                         StreamUtil.WriteMatrix4x4(stream, TempObject.matrix4X4);
                     }
@@ -2776,7 +2777,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                 stream.Position = TempPos;
 
 
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
                 TempPos = (int)stream.Position;
                 Size = (int)stream.Position - StartPos;
                 stream.Position = StartPos;
@@ -2798,7 +2799,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             ParticleModelPointerOffset = (int)stream.Position;
             stream.Position += 4 * particleModels.Count;
             ParticleModelPointers = new List<int>();
-            StreamUtil.AlignBy16(stream);
+            stream.AlignBy16();
             long EndingPos = 0;
             //Write Particle Data
             ParticleModelsOffset = (int)stream.Position;
@@ -2848,7 +2849,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                     StreamUtil.WriteInt32(stream, (int)(EndingPos - ObjectByteStart));
                     stream.Position = EndingPos;
                 }
-                StreamUtil.AlignBy16(stream);
+                stream.AlignBy16();
                 EndingPos = stream.Position;
 
                 stream.Position = StartBytePos;
@@ -2881,7 +2882,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
             {
                 CameraPointerOffset = (int)stream.Position;
                 stream.Position += 4 * Cameras.Count;
-                //StreamUtil.AlignBy16(stream);
+                //stream.AlignBy16();
                 CameraPointers = new List<int>();
 
                 //Write Camera
@@ -3529,26 +3530,26 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                                     //Line 1
                                     OldPos = memoryStream.Position;
                                     memoryStream.Position += 3;
-                                    TempBytes = new byte[13] { 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+                                    TempBytes = [0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
                                     StreamUtil.WriteBytes(memoryStream, TempBytes);
 
                                     //Line2
-                                    TempBytes = new byte[12] { 0, 0, 0, 0, 0x01, 0x01, 0, 0x01, 0, 0, 0, 0 };
+                                    TempBytes = [0, 0, 0, 0, 0x01, 0x01, 0, 0x01, 0, 0, 0, 0];
                                     StreamUtil.WriteBytes(memoryStream, TempBytes);
 
                                     //Check if first chunk
                                     if (FirstChunk)
                                     {
-                                        TempBytes = new byte[1] { 0x0B };
+                                        TempBytes = [ 0x0B ];
                                         StreamUtil.WriteBytes(memoryStream, TempBytes);
                                     }
                                     else
                                     {
-                                        TempBytes = new byte[1] { 0 };
+                                        TempBytes = [0];
                                         StreamUtil.WriteBytes(memoryStream, TempBytes);
                                     }
 
-                                    TempBytes = new byte[3] { 0x80, 0x02, 0x6C };
+                                    TempBytes = [ 0x80, 0x02, 0x6C ];
                                     StreamUtil.WriteBytes(memoryStream, TempBytes);
 
                                     //Line 3
@@ -3602,7 +3603,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                                     {
                                         StreamUtil.WriteInt16(memoryStream, TempMeshChunk.Tristrip[i] * 3);
                                     }
-                                    StreamUtil.AlignBy16(memoryStream);
+                                    memoryStream.AlignBy16();
 
                                     //Line 6
                                     StreamUtil.WriteInt24(memoryStream, 1);
@@ -3611,7 +3612,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 
                                     TotalModelLengthPos.Add(memoryStream.Position);
 
-                                    StreamUtil.AlignBy16(memoryStream);
+                                    memoryStream.AlignBy16();
 
                                     ///Generate HeaderSize
                                     NewPos = memoryStream.Position;
@@ -3655,7 +3656,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                                         StreamUtil.WriteInt16(memoryStream, (int)((TempMeshChunk.TextureCords[i].X) * 4096f));
                                         StreamUtil.WriteInt16(memoryStream, (int)((TempMeshChunk.TextureCords[i].Y) * 4096f));
                                     }
-                                    StreamUtil.AlignBy16(memoryStream);
+                                    memoryStream.AlignBy16();
 
                                     #endregion
 
@@ -3687,7 +3688,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                                         StreamUtil.WriteInt16(memoryStream, PackNormalComponent(TempMeshChunk.normals[i].Y));
                                         StreamUtil.WriteInt16(memoryStream, PackNormalComponent(TempMeshChunk.normals[i].Z));
                                     }
-                                    StreamUtil.AlignBy16(memoryStream);
+                                    memoryStream.AlignBy16();
                                     #endregion
 
                                     #region Vertices
@@ -3713,7 +3714,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
                                         StreamUtil.WriteInt16(memoryStream, (int)((TempMeshChunk.vertices[i].Y * 32768f) / TempPrefab.Scale.Y));
                                         StreamUtil.WriteInt16(memoryStream, (int)((TempMeshChunk.vertices[i].Z * 32768f) / TempPrefab.Scale.Z));
                                     }
-                                    StreamUtil.AlignBy16(memoryStream);
+                                    memoryStream.AlignBy16();
 
                                     #endregion
 
@@ -3724,7 +3725,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 
                                     TotalModelLengthPos1.Add(memoryStream.Position);
 
-                                    StreamUtil.AlignBy16(memoryStream);
+                                    memoryStream.AlignBy16();
 
                                     //Generate LineSize
                                     NewPos = memoryStream.Position;
@@ -4090,7 +4091,7 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 
         //Table entries bucketed by position on a 16 cell grid, the table spacing is far under a cell
         //so the nearest entry is always in the 27 cells around a direction
-        Dictionary<(int, int, int), List<int>> NormalBuckets;
+        Dictionary<(int, int, int), List<int>>? NormalBuckets;
         int NormalBucketsCount = -1;
         static (int, int, int) NormalCell(Vector3 v) => ((int)MathF.Floor((v.X + 1) * 8), (int)MathF.Floor((v.Y + 1) * 8), (int)MathF.Floor((v.Z + 1) * 8));
 
@@ -4151,6 +4152,13 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
 
     public struct Patch
     {
+        public Patch()
+        {
+            BumpAssigment = -1;
+            NormalIndex = [];
+            TangentIndex = [];
+        }
+        
         public Vector4 LightMapPoint;
 
         public Vector4 UVPoint1;
@@ -4207,7 +4215,8 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
         public int ResourceKindTags; //i16: four packed 3-bit resource-kind tags
         public int PatchVisablity;
         public int TextureAssigment; // Texture Assigment 
-        public int BumpAssigment = -1; //Xbox
+        public int BumpAssigment; //Xbox
+        // public int BumpAssigment = -1; //Xbox
         public int LightmapID;
         public int UnusedResourceId2; //i16: unused resource slot, -1 in retail
         public int UnusedResourceId3; //i16: unused resource slot, -1 in retail
@@ -4225,9 +4234,6 @@ namespace SSXLibrary.FileHandlers.LevelFiles.Tricky
         public uint U11;
         public uint U13;
 
-        public Patch()
-        {
-        }
     }
 
     public struct PatchPointData
